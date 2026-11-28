@@ -81,7 +81,9 @@ class SeasonSummaryBuilder
             }
             $rows = [];
             foreach ($pointsGroups as $points => $names) {
-                $rows[] = ['names' => array_values($names), 'points' => (int) $points];
+                // a deploy előtti ResultCache-alak ("A, B" string) a cache ürítéséig még előjöhet: a régi implode visszafordítása
+                $names = is_string($names) ? explode(', ', $names) : array_values($names);
+                $rows[] = ['names' => $names, 'points' => (int) $points];
             }
             $blocks[] = ['key' => $key, 'rows' => $rows];
         }

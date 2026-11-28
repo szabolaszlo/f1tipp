@@ -8,6 +8,7 @@ use App\Results\WeekendResultTables;
 use App\Season\SeasonFactsProvider;
 use App\SeasonSummary\SeasonSummaryBuilder;
 use App\SeasonSummary\SeasonYears;
+use App\SeasonSummary\SummaryEtag;
 use App\SeasonSummary\SummarySchema;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -38,7 +39,7 @@ class SeasonController extends AbstractController
     }
 
     /**
-     * Mentett év: csak az összesítő (no-cache + ETag: mindig újraellenőrzött, változatlanul 304). Az élő év mentés nélkül: az élő összesítő,
+     * Mentett év: csak az összesítő (no-cache + a kirajzolt HTML-ből számolt ETag: mindig újraellenőrzött, változatlanul 304). Az élő év mentés nélkül: az élő összesítő,
      * alatta a hétvégi táblák (cache-fejléc nélkül, mint a /module/results). Minden más év: 404.
      */
     #[Route(path: '/module/season/{year}', name: 'season', requirements: ['year' => '\d{4}'], methods: ['GET'])]
@@ -53,15 +54,14 @@ class SeasonController extends AbstractController
 
         if ($saved !== null) {
             // no-cache + ETag: a böngésző minden alkalommal újraellenőriz (mentés/törlés után azonnal friss), változatlan
-            // adatnál 304-et kap. (A session-listener a választ úgyis private, max-age=0-ra írja, mert minden látogató kap sessiont.)
-            $response = new Response();
+            // tartalomnál 304-et kap. Az ETag a kirajzolt HTML-ből készül (pár ms), így egy sablonváltozás is látszik.
+            // (A session-listener a választ úgyis private, max-age=0-ra írja, mert minden látogató kap sessiont.)
+            $response = $this->render('controller/module/season.html.twig', $this->summaryView($year, $saved->getData(), true));
             $response->headers->addCacheControlDirective('no-cache');
-            $response->setEtag(md5($year . $saved->getGeneratedAt()->format('U')));
-            if ($response->isNotModified($request)) {
-                return $response;
-            }
+            $response->setEtag(SummaryEtag::of((string) $response->getContent()));
+            $response->isNotModified($request);
 
-            return $this->render('controller/module/season.html.twig', $this->summaryView($year, $saved->getData(), true), $response);
+            return $response;
         }
 
         if ($year !== $this->liveYear()) {

@@ -74,6 +74,17 @@ class SeasonSummaryBuilderTest extends TestCase
         ], $summary['bestOf']);
     }
 
+    // a ResultCache-ben a deploy előtti alak maradhat (pontszám => "A, B" string): a builder ne dobjon rá TypeError-t
+    public function testOldStringShapedBestOfFromTheCacheIsSplitIntoNames(): void
+    {
+        $summary = $this->builder([$this->user('A', 1)], race: [22 => 'Blasio, Hispan', 19 => 'Annci'])->build(2026);
+
+        $this->assertSame(
+            [['key' => 'race', 'rows' => [['names' => ['Blasio', 'Hispan'], 'points' => 22], ['names' => ['Annci'], 'points' => 19]]]],
+            $summary['bestOf']
+        );
+    }
+
     public function testEmptyBestOfBlocksAreOmitted(): void
     {
         $summary = $this->builder([$this->user('A', 1)], race: [22 => ['Blasio']])->build(2026);

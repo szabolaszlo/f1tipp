@@ -150,6 +150,21 @@ Jellemző: Szezon-összesítők
     Akkor megjelenik az admin hibaüzenet: "Az évad még nem kész, nem generálható."
     És az adatbázis nem változott
 
+  # érvényes tokennel sem írható felül egy régi (konvertált) év az élő adatokkal: csak az élő év generálható
+  Forgatókönyv: Nem élő évre a szerver érvényes tokennel sem ad előnézetet és nem ment
+    Amennyiben a régi szezonok összesítői mentve vannak
+    És "E2E Superadmin" belép
+    Ha megnyitja a Szezon-összesítők oldalt
+    És az "Y" év összesítőjét előnézetben generálja
+    És megjegyzi az előnézet mentés-űrlapját
+    És megjegyzi az adatbázis állapotát
+    És a böngészőből a megjegyzett tokennel, felülírással elküldi az "Y-2" év mentését
+    Akkor megjelenik az admin hibaüzenet: "Érvénytelen kérés, semmi nem változott."
+    És az adatbázis nem változott
+    Ha a böngészőben közvetlenül megnyitja az "Y-2" év előnézetét
+    Akkor megjelenik az admin hibaüzenet: "Érvénytelen kérés, semmi nem változott."
+    És az adatbázis nem változott
+
   Forgatókönyv: Kész évad: az előnézet egyezik az élő fül összesítőjével, mentés után csak az összesítő látszik
     Amennyiben a tavalyi szezon lezárult, de nincs mentett összesítője
     És "E2E User1" belép

@@ -255,6 +255,9 @@ const postAndOpen = async (action, body) => {
 
 When('a böngészőből elküldi a megjegyzett mentés-űrlapot', () => postAndOpen(ctx.summaryForm.action, {_token: ctx.summaryForm.token}));
 
+When('a böngészőből a megjegyzett tokennel, felülírással elküldi az {string} év mentését', token =>
+    postAndOpen(adminPage.savePath(yearOfToken(token)), {_token: ctx.summaryForm.token, overwrite: '1'}));
+
 When('a böngészőből hamis tokennel elküldi az {string} év mentését', token =>
     postAndOpen(adminPage.savePath(yearOfToken(token)), {_token: 'hamis', overwrite: '1'}));
 
