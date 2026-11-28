@@ -63,6 +63,11 @@ class Trophy extends EntityRepository
                 ->getSingleScalarResult() ?? 0;
     }
 
+    /**
+     * A legjobb hétvégék (csak az alternatív bajnokság tagjai), legfeljebb 3 pontszám.
+     *
+     * @return array<int, list<string>> pontszám => a holtversenyben lévő nevek, pont szerint csökkenő
+     */
     public function getTopWeekendUsers()
     {
         $resultCache = ResultCache::of($this->getEntityManager());
@@ -90,10 +95,6 @@ class Trophy extends EntityRepository
             }
 
             $pointsGroups[$points][] = $trophy->getUser()->getName();
-        }
-
-        foreach ($pointsGroups as $points => $users) {
-            $pointsGroups[$points] = implode(', ', $users);
         }
 
         $pointsGroups = array_slice($pointsGroups, 0, 3, true);
