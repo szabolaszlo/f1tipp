@@ -89,6 +89,36 @@ module.exports = {
         }, this.board(tag));
     },
 
+    /**
+     * A táblafejléc időpontja (.f1-board__time) és hogy kiemelten látszik-e: sem ő, sem egy őse nem halványított
+     * (a mellette lévő .f1-board__meta 50%-os átlátszóságú), és félkövér. A scope egy XPath előtag, amin belül
+     * a táblát keressük (pl. az Eredmények oldalon `//*[@id="results"]`); üresen az első ilyen címkéjű tábla.
+     * A meta a fejléc halvány kiegészítője (pl. "Tippek: 3/3"), ha van.
+     * @returns {Promise<{text: string|null, prominent: boolean, meta: string|null}>}
+     */
+    async boardTime(tag, scope = '') {
+        const xpath = scope + this.board(tag);
+        I.waitForElement({xpath});
+        return I.executeScript(xpath => {
+            const board = document.evaluate(xpath, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
+            const time = board.querySelector('.f1-board__head .f1-board__time');
+            const meta = board.querySelector('.f1-board__head .f1-board__meta');
+            const metaText = meta ? meta.textContent.replace(/\s+/g, ' ').trim() : null;
+            if (!time) {
+                return {text: null, prominent: false, meta: metaText};
+            }
+            let faded = false;
+            for (let el = time; el && el !== board; el = el.parentElement) {
+                faded = faded || Number(getComputedStyle(el).opacity) < 1;
+            }
+            return {
+                text: time.textContent.trim(),
+                prominent: !faded && Number(getComputedStyle(time).fontWeight) >= 700,
+                meta: metaText,
+            };
+        }, xpath);
+    },
+
     /** a tábla megjegyzés-sorai (pl. "Tippesek: ...", "Tippnélküliek: ...", "Még senki sem tippelt."), whitespace-normalizálva */
     async notesOf(tag) {
         this.seeBoard(tag);

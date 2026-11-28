@@ -101,7 +101,7 @@ class E2eScenarios
         'others-bet', 'others-bet-closed', 'race-closer', 'recent-weekend', 'finished-weekend',
         'sprint-open-weekend', 'sprint-results-entered', 'season', 'sprint-season', 'results-without-user3',
         'results-tie', 'previous-season', 'previous-season-no-archive', 'previous-season-moved', 'current-season',
-        'season-archives', 'season-unfinished',
+        'season-archives', 'season-unfinished', ...E2eFeed::NAMES,
     ];
 
     /**
@@ -168,17 +168,20 @@ class E2eScenarios
     private EntityManagerInterface $em;
     private Calculator $calculator;
     private string $kernelEnv;
+    private E2eFeed $feed;
 
     public function __construct(
         EntityManagerInterface $em,
         Calculator $calculator,
         string $kernelEnv,
+        E2eFeed $feed,
         private readonly SeasonSummaryBuilder $summaryBuilder,
         private readonly AppCacheFlusher $cacheFlusher,
     ) {
         $this->em = $em;
         $this->calculator = $calculator;
         $this->kernelEnv = $kernelEnv;
+        $this->feed = $feed;
     }
 
     /**
@@ -186,7 +189,7 @@ class E2eScenarios
      *
      * year: a szerver (PHP) szerinti mostani év; a böngésző/host időzónája szilveszterkor mást adhatna
      *
-     * @return array{serverNow: int, year: int, events: array<string, array{id: int, deadline: int}>, results?: array<string, int>}
+     * @return array{serverNow: int, year: int, events: array<string, array{id: int, deadline: int, time: string}>, results?: array<string, int>}
      */
     public function build(string $name, int $deadlineIn): array
     {
@@ -209,6 +212,14 @@ class E2eScenarios
 
         if (in_array($name, ['previous-season', 'previous-season-no-archive', 'previous-season-moved', 'current-season', 'season-archives', 'season-unfinished'], true)) {
             return $this->buildSeasonReset($now, $name);
+        }
+
+        // hírgyűjtés (/cron/collect_feeds) egy nyitott hétvégén; a feed és a WordPress API fájlból jön (E2eFeed)
+        if (in_array($name, E2eFeed::NAMES, true)) {
+            $info = $this->build('open-weekend', $deadlineIn);
+            $this->feed->build($name, $now);
+
+            return $info;
         }
 
         switch ($name) {
@@ -526,6 +537,8 @@ class E2eScenarios
         return array_map(fn (Event $event) => [
             'id' => $event->getId(),
             'deadline' => $event->getDateTime()->getTimestamp(),
+            // ahogy a táblafejléc kiírja (templates/extension/result_table/_board_head.html.twig)
+            'time' => $event->getDateTime()->format('M. d. H:i'),
         ], $events);
     }
 

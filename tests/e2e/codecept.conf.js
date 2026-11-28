@@ -15,6 +15,7 @@ exports.config = {
             './step_definitions/pages_steps.js',
             './step_definitions/season_reset_steps.js',
             './step_definitions/season_summary_steps.js',
+            './step_definitions/feed_steps.js',
         ],
     },
     output: './output',
