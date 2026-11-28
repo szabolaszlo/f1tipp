@@ -1,5 +1,5 @@
 const assert = require('assert');
-const {ctx, EVENTS, codes, list, rowsOf, entityCounts} = require('./context');
+const {ctx, EVENTS, eventOf, codes, list, rowsOf, entityCounts} = require('./context');
 
 // Aktuális oldal (/#/actual): a hétvége eseménytáblái és összesítője. Az ellenőrző lépések maguk nyitják meg
 // az oldalt, kivéve az élő frissítésé, ahol épp az a lényeg, hogy újratöltés nélkül változzon.
@@ -25,6 +25,31 @@ Then('a/az {string} tábla címe: {string}', (tag, title) => {
     actualPage.open();
     I.seeElement(locate(actualPage.board(tag)).withDescendant(
         `.//span[contains(@class,"f1-board__title") and normalize-space()=${JSON.stringify(title)}]`));
+});
+
+// a táblafejléc időpontja (templates/extension/result_table/_board_head.html.twig) kiemelten, nem a halvány meta-ban;
+// a várt szöveget a seed adja, a szerver formázásával (src/E2e/E2eScenarios.php: eventInfo)
+const seeBoardTime = async (label, metaText, scope = '') => {
+    const {tag, key} = eventOf(label);
+    const time = await actualPage.boardTime(tag, scope);
+    assert.strictEqual(time.text, ctx.events[key].time, `${tag}: időpont a fejlécben`);
+    assert.ok(time.prominent, `${tag}: az időpont kiemelt (nem halványított, félkövér)`);
+    assert.strictEqual(time.meta, metaText, `${tag}: a fejléc meta-szövege`);
+};
+
+Then('a/az {string} tábla fejlécében kiemelten látszik az időpontja, tippszám nélkül', async label => {
+    actualPage.open();
+    await seeBoardTime(label, null);
+});
+
+Then('a/az {string} tábla fejlécében kiemelten látszik az időpontja, mellette: {string}', async (label, meta) => {
+    actualPage.open();
+    await seeBoardTime(label, meta);
+});
+
+Then('az Eredmények oldalon a/az {string} tábla fejlécében kiemelten látszik az időpontja, mellette: {string}', async (label, meta) => {
+    I.amOnPage('/#/results');
+    await seeBoardTime(label, meta, '//*[@id="results"]');
 });
 
 // amíg a user nem tippelt (és a határidő sem járt le), csak azt látja, ki tippelt már
