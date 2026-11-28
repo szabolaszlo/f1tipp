@@ -77,7 +77,9 @@ class UserChampionshipOrderResolver
         u.alternative_point_summary DESC,
         gold_count DESC,
         silver_count DESC,
-        bronze_count DESC
+        bronze_count DESC,
+        u.name ASC,
+        u.id ASC
 ";
 
         $statement = $connection->prepare($sql);

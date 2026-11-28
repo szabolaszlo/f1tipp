@@ -224,6 +224,12 @@
       <trans-unit id="season_summary_best_of_race"><source>season_summary_best_of_race</source><target>Futamok Legjobbjai</target></trans-unit>
       <trans-unit id="season_summary_best_of_weekend"><source>season_summary_best_of_weekend</source><target>Hétvégék Legjobbjai</target></trans-unit>
       <trans-unit id="season_summary_unreadable"><source>season_summary_unreadable</source><target>Az év összesítője nem olvasható.</target></trans-unit>
+      <trans-unit id="admin_maintenance_season_summary"><source>admin_maintenance_season_summary</source><target>Szezon-összesítők</target></trans-unit>
+      <trans-unit id="admin_season_summary_flash_saved"><source>admin_season_summary_flash_saved</source><target>A(z) %year%. év összesítője elmentve.</target></trans-unit>
+      <trans-unit id="admin_season_summary_flash_deleted"><source>admin_season_summary_flash_deleted</source><target>A(z) %year%. év összesítője törölve.</target></trans-unit>
+      <trans-unit id="admin_season_summary_flash_bad_request"><source>admin_season_summary_flash_bad_request</source><target>Érvénytelen kérés, semmi nem változott.</target></trans-unit>
+      <trans-unit id="admin_season_summary_flash_not_finished"><source>admin_season_summary_flash_not_finished</source><target>Az évad még nem kész, nem generálható.</target></trans-unit>
+      <trans-unit id="admin_season_summary_flash_overwrite_needed"><source>admin_season_summary_flash_overwrite_needed</source><target>Már van mentett összesítő. A felülíráshoz jelöld be: „Felülírom a meglévőt”.</target></trans-unit>
   </body>
     </file>
 </xliff>

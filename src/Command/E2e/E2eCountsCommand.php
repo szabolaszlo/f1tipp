@@ -10,7 +10,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * E2E: az adatbázis állapotának pillanatképe egyetlen JSON sorban (táblák sorszáma, felhasználók pontjai,
- * pilóták pontja és státusza, események időpontja). A CodeceptJS "az adatbázis nem változott" lépése
+ * pilóták pontja és státusza, események időpontja, mentett szezon-összesítők). A CodeceptJS "az adatbázis nem változott" lépése
  * két ilyen pillanatképet hasonlít össze.
  */
 #[AsCommand(name: 'app:e2e:counts')]
@@ -19,7 +19,7 @@ class E2eCountsCommand extends Command
     private const TABLES = [
         'bet', 'bet_attribute', 'result', 'result_attribute', 'alternative_championship', 'trophy',
         'event', 'user', 'driver', 'championship_point', 'prize_draw', 'prize', 'information',
-        'setting', 'message_wall',
+        'setting', 'message_wall', 'season_summary',
     ];
 
     private Connection $connection;
@@ -81,8 +81,19 @@ class E2eCountsCommand extends Command
             $events[(string) $row['id']] = $row['date_time'];
         }
 
+        // a mentett összesítők: év => forrás, mentés ideje és a JSON ujjlenyomata (a "nem változott" összevetéshez)
+        $seasonSummaries = [];
+        foreach ($this->connection->fetchAllAssociative('SELECT year, source, generated_at, MD5(data) AS data_md5 FROM season_summary ORDER BY year') as $row) {
+            $seasonSummaries[(string) $row['year']] = [
+                'source' => $row['source'],
+                'generated_at' => $row['generated_at'],
+                'data_md5' => $row['data_md5'],
+            ];
+        }
+
         $output->writeln(json_encode([
             'tables' => $tables,
+            'seasonSummaries' => (object) $seasonSummaries,
             'users' => $users,
             'drivers' => $drivers,
             'events' => $events,

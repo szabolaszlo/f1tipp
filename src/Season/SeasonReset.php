@@ -2,9 +2,7 @@
 
 namespace App\Season;
 
-use App\Cache\FileCache;
-use App\Cache\ResultCache;
-use App\Controller\Module\ResultsOfChampionshipController;
+use App\Cache\AppCacheFlusher;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -26,7 +24,7 @@ class SeasonReset
 
     public function __construct(
         private readonly EntityManagerInterface $em,
-        private readonly FileCache $fileCache,
+        private readonly AppCacheFlusher $cacheFlusher,
         private readonly SeasonFactsProvider $factsProvider,
     ) {
     }
@@ -67,22 +65,6 @@ class SeasonReset
 
     private function clearCaches(): void
     {
-        $this->em->clear();
-
-        $cache = $this->em->getCache();
-        if ($cache) {
-            $cache->evictEntityRegions();
-            $cache->evictCollectionRegions();
-            $cache->evictQueryRegions();
-        }
-
-        ResultCache::of($this->em)->deleteAll();
-
-        // a pilóta-VB állása nem a mi adatunk: ürítés nélkül a cronig élesen a RapidAPI-t hívná az oldalsáv
-        $championship = $this->fileCache->get(ResultsOfChampionshipController::RESULTS_CACHE_KEY);
-        $this->fileCache->clearAll();
-        if (is_array($championship) && $championship !== []) {
-            $this->fileCache->save(ResultsOfChampionshipController::RESULTS_CACHE_KEY, $championship);
-        }
+        $this->cacheFlusher->flushAll();
     }
 }

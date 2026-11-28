@@ -38,6 +38,7 @@ Jellemző: Szezon-összesítők
     És a "best-weekend" blokk legjobbjai:
       | nevek          | pont |
       | Árvíztűrő Ödön | 15   |
+    És az "Y-2" év összesítőjét a böngésző mindig újraellenőrzi, és változatlanul 304-et kap
     És nem volt szerverhiba
     És nincs böngészőhiba
 
@@ -99,3 +100,183 @@ Jellemző: Szezon-összesítők
     És az oldalon nem látszik: "Jövő Jenő"
     És nem volt szerverhiba
     És nincs böngészőhiba
+
+  # --- Admin: Karbantartás → Szezon-összesítők (ROLE_SUPER_ADMIN)
+
+  Forgatókönyv: A szuperadmin a menüből megnyitja: az élő év nincs mentve, generálható
+    Amennyiben a tavalyi szezon lezárult, az archív bejegyzés megvan
+    És "E2E Superadmin" belép
+    Ha megnyitja az admin eredmény listát
+    És a Karbantartás menüben a Szezon-összesítőkre kattint
+    Akkor megnyílik a Szezon-összesítők oldal
+    És az "Y" év állapota: "nincs mentve (élő szezon)"
+    És az "Y" év sorában nincs figyelmeztetés
+    És az "Y" év sorában van "Generálás az élő adatokból" gomb
+    És az "Y" év sorában nincs "Törlés" gomb
+
+  Forgatókönyv: A mentett régi évek az állapotukkal és törlés gombbal látszanak
+    Amennyiben a régi szezonok összesítői mentve vannak
+    És "E2E Superadmin" belép
+    Ha megnyitja a Szezon-összesítők oldalt
+    Akkor a Szezon-összesítők oldal évei: "Y, Y-2, Y-3, Y-4"
+    És az "Y-2" év állapota: "mentve · régi bejegyzésből"
+    És az "Y-2" év sorában van "Törlés" gomb
+    És az "Y-2" év sorában nincs "Generálás az élő adatokból" gomb
+    És az "Y" év állapota: "nincs mentve (élő szezon)"
+
+  Forgatókönyv: Nem kész évad: nincs generálás, és a szerver sem enged előnézetet vagy mentést
+    Amennyiben a tavalyi szezon félbemaradt: a 2. hétvégének nincs eredménye
+    És "E2E Superadmin" belép
+    És megjegyzi az adatbázis állapotát
+    Ha megnyitja a Szezon-összesítők oldalt
+    Akkor az "Y" év figyelmeztetése: "Az évad még nem kész: 2 eseménynek nincs eredménye"
+    És az "Y" év sorában nincs "Generálás az élő adatokból" gomb
+    Ha a böngészőben közvetlenül megnyitja az "Y" év előnézetét
+    Akkor megjelenik az admin hibaüzenet: "Az évad még nem kész, nem generálható."
+    Ha a böngészőből hamis tokennel elküldi az "Y" év mentését
+    Akkor megjelenik az admin hibaüzenet: "Érvénytelen kérés, semmi nem változott."
+    És az adatbázis nem változott
+
+  # a gomb rejtése mellett a szerver is ellenőriz: az előnézet (érvényes tokennel) megnyitása óta törölt eredmény
+  Forgatókönyv: Az előnézet megnyitása óta félbemaradt évadot a szerver nem menti el
+    Amennyiben a tavalyi szezon lezárult, az archív bejegyzés megvan
+    És "E2E Superadmin" belép
+    Ha megnyitja a Szezon-összesítők oldalt
+    És az "Y" év összesítőjét előnézetben generálja
+    És megjegyzi az előnézet mentés-űrlapját
+    És a szuperadmin törli a "Futam" eredményét
+    És megjegyzi az adatbázis állapotát
+    És a böngészőből elküldi a megjegyzett mentés-űrlapot
+    Akkor megjelenik az admin hibaüzenet: "Az évad még nem kész, nem generálható."
+    És az adatbázis nem változott
+
+  Forgatókönyv: Kész évad: az előnézet egyezik az élő fül összesítőjével, mentés után csak az összesítő látszik
+    Amennyiben a tavalyi szezon lezárult, az archív bejegyzés megvan
+    És "E2E User1" belép
+    Ha megnyitja az Eredmények oldalt
+    És megjegyzi az "Y" év "main" sorait
+    És "E2E Superadmin" belép
+    És megnyitja a Szezon-összesítők oldalt
+    És az "Y" év összesítőjét előnézetben generálja
+    Akkor az előnézet "main" sorai egyeznek a megjegyzettel
+    Ha elmenti az összesítőt
+    Akkor megjelenik az összesítő-üzenet: "A(z) {Y}. év összesítője elmentve."
+    És az "Y" év állapota: "mentve · élő adatokból"
+    És az "Y" év összesítője élő adatokból el van mentve
+    Ha "E2E User1" belép
+    És megnyitja az Eredmények oldalt
+    Akkor az "Y" év összesítője látszik
+    És nincsenek hétvégi táblák
+    És nem volt szerverhiba
+    És nincs böngészőhiba
+
+  Forgatókönyv: Mentés után módosult eredmény: eltér figyelmeztetés, újragenerálás után eltűnik
+    Amennyiben a tavalyi szezon lezárult, az archív bejegyzés megvan
+    És a szuperadmin elmenti az élő év összesítőjét
+    Ha az admin a "Futam" eredményét erre javítja: "TSU STR OCO HUL VER NOR LEC PIA HAM RUS"
+    És "E2E Superadmin" belép
+    És megnyitja a Szezon-összesítők oldalt
+    Akkor az "Y" év figyelmeztetése: "Eltér az élő adatoktól, generáld újra"
+    Ha az "Y" év összesítőjét előnézetben generálja
+    És bejelöli a felülírást, és elmenti az összesítőt
+    Akkor megjelenik az összesítő-üzenet: "A(z) {Y}. év összesítője elmentve."
+    És az "Y" év sorában nincs figyelmeztetés
+
+  Forgatókönyv: Felülírás jelölőnégyzet nélkül a szerver elutasítja, a mentett adat nem változik
+    Amennyiben a tavalyi szezon lezárult, az archív bejegyzés megvan
+    És a szuperadmin elmenti az élő év összesítőjét
+    És megjegyzi az adatbázis állapotát
+    Ha megnyitja a Szezon-összesítők oldalt
+    És az "Y" év összesítőjét előnézetben generálja
+    Akkor látszik a "Felülírom a meglévőt" jelölőnégyzet
+    Ha elmenti az összesítőt
+    Akkor megjelenik az admin hibaüzenet: "Már van mentett összesítő. A felülíráshoz jelöld be: „Felülírom a meglévőt”."
+    És az adatbázis nem változott
+
+  Forgatókönyv: Felülírással az új adat látszik az Eredmények oldalon
+    Amennyiben a tavalyi szezon lezárult, az archív bejegyzés megvan
+    És a szuperadmin elmenti az élő év összesítőjét
+    Ha az admin a "Futam" eredményét erre javítja: "TSU STR OCO HUL VER NOR LEC PIA HAM RUS"
+    És "E2E Superadmin" belép
+    És megnyitja a Szezon-összesítők oldalt
+    És az "Y" év összesítőjét előnézetben generálja
+    És bejelöli a felülírást, és elmenti az összesítőt
+    Akkor megjelenik az összesítő-üzenet: "A(z) {Y}. év összesítője elmentve."
+    Ha "E2E User1" belép
+    És megnyitja az Eredmények oldalt
+    Akkor az "Y" év összesítőjének "main" blokkja egyezik az oldalsáv VB-táblájával
+    És az összesítő legjobbjai egyeznek az oldalsáv legjobbjaival
+    És nem volt szerverhiba
+    És nincs böngészőhiba
+
+  # előtte a mentett év betöltve (a böngésző cache-elhetné): a törlés után azonnal az élő nézet jár
+  Forgatókönyv: Az élő év törlése után a fül visszaáll az élő nézetre
+    Amennyiben a tavalyi szezon lezárult, az archív bejegyzés megvan
+    És a szuperadmin elmenti az élő év összesítőjét
+    Ha megnyitja az Eredmények oldalt
+    Akkor az "Y" év összesítője látszik
+    És nincsenek hétvégi táblák
+    Ha megnyitja a Szezon-összesítők oldalt
+    És törli az "Y" év összesítőjét
+    Akkor megjelenik az összesítő-üzenet: "A(z) {Y}. év összesítője törölve."
+    És az "Y" év állapota: "nincs mentve (élő szezon)"
+    Ha megnyitja az Eredmények oldalt
+    Akkor az "Y" év összesítője látszik
+    És az összesítő alatt a hétvégi táblák: 2 nagydíj
+    És nem volt szerverhiba
+    És nincs böngészőhiba
+
+  Forgatókönyv: Egy régi év törlése után a füle eltűnik, a többi év változatlan
+    Amennyiben a régi szezonok összesítői mentve vannak
+    És "E2E Superadmin" belép
+    Ha megnyitja az Eredmények oldalt
+    És az Eredmények oldalon az "Y-2" évre kattint
+    Akkor az "Y-2" év összesítője látszik
+    Ha megnyitja a Szezon-összesítők oldalt
+    És törli az "Y-2" év összesítőjét
+    Akkor megjelenik az összesítő-üzenet: "A(z) {Y-2}. év összesítője törölve."
+    Ha megnyitja az Eredmények oldalt
+    Akkor az Eredmények oldal évfülei: "Y-4, Y-3, Y"
+    Ha az Eredmények oldalon az "Y-3" évre kattint
+    Akkor az "Y-3" év összesítőjének blokkjai: "main"
+    És nem volt szerverhiba
+    És nincs böngészőhiba
+
+  Forgatókönyv: Az admin (nem szuperadmin) nem látja a menüpontot, az oldal és az írások neki tiltottak
+    Amennyiben a régi szezonok összesítői mentve vannak
+    És "E2E Admin" belép
+    És megjegyzi az adatbázis állapotát
+    Ha megnyitja az admin eredmény listát
+    Akkor a Karbantartás menüben nincs Szezon-összesítők
+    Ha a böngészőből lekéri a Szezon-összesítők oldalt
+    Akkor a szerver 403 státusszal elutasítja
+    Ha a böngészőből lekéri az "Y" év előnézetét
+    Akkor a szerver 403 státusszal elutasítja
+    Ha a böngészőből közvetlenül elküldi az "Y" év mentését
+    Akkor a szerver 403 státusszal elutasítja
+    Ha a böngészőből közvetlenül elküldi az "Y-2" év törlését
+    Akkor a szerver 403 státusszal elutasítja
+    És az adatbázis nem változott
+
+  # az alkalmazásnak nincs belépési pontja (security.yaml), ezért a vendég 401-et kap, nem a belépés oldalra kerül
+  Forgatókönyv: A vendég nem éri el az oldalt, és nem ment vagy töröl
+    Amennyiben a régi szezonok összesítői mentve vannak
+    És megjegyzi az adatbázis állapotát
+    Ha megnyitja a főoldalt
+    És a böngészőből lekéri a Szezon-összesítők oldalt
+    Akkor a szerver 401 státusszal elutasítja
+    Ha a böngészőből közvetlenül elküldi az "Y" év mentését
+    Akkor a szerver 401 státusszal elutasítja
+    Ha a böngészőből közvetlenül elküldi az "Y-2" év törlését
+    Akkor a szerver 401 státusszal elutasítja
+    És az adatbázis nem változott
+
+  Forgatókönyv: Hamis CSRF-tokennel sem a mentés, sem a törlés nem változtat semmit
+    Amennyiben a régi szezonok összesítői mentve vannak
+    És "E2E Superadmin" belép
+    És megjegyzi az adatbázis állapotát
+    Ha a böngészőből hamis tokennel elküldi az "Y" év mentését
+    Akkor megjelenik az admin hibaüzenet: "Érvénytelen kérés, semmi nem változott."
+    Ha a böngészőből hamis tokennel elküldi az "Y-2" év törlését
+    Akkor megjelenik az admin hibaüzenet: "Érvénytelen kérés, semmi nem változott."
+    És az adatbázis nem változott

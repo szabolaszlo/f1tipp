@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="hu">
+{#
+ Az élő év összesítőjének előnézete, a front stílusával (pontosan úgy, ahogy az Eredmények oldalon megjelenik), alatta
+ a mentés űrlapja. Önálló oldal, nem az EasyAdmin keretben: a front (Bootstrap 3) és az admin (Bootstrap 5) stílusa ütközne.
+ A mentés a szerveren újragenerál: az űrlap csak a szándékot (és a felülírás jelölését) küldi.
+#}
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Előnézet – {{ year }}. év összesítője</title>
+    {{ encore_entry_link_tags('app') }}
+    <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="f1-layout">
+    <main class="f1-main">
+        <div class="f1-board">
+            <div class="f1-board__head">
+                <span class="f1-board__tag">Előnézet</span>
+                <span class="f1-board__title">{{ year }}. év összesítője</span>
+            </div>
+            <div class="f1-board__note">
+                <p>Így jelenik meg az Eredmények oldalon. Mentés után a(z) {{ year }}. év füle csak ezt mutatja, a hétvégi táblák nélkül.</p>
+                <form id="season-summary-save-form" method="post" action="{{ path('season_summary_save', {year: year}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('season_summary_save') }}">
+                    {% if exists %}
+                        <p>
+                            <input type="checkbox" id="season-summary-overwrite" name="overwrite" value="1">
+                            <label for="season-summary-overwrite">Felülírom a meglévőt</label>
+                        </p>
+                    {% endif %}
+                    <button type="submit" id="season-summary-save" class="btn btn-danger">Mentés</button>
+                    <a href="{{ ea_url().setDashboard('App\\Controller\\Admin\\DashboardController').setRoute('season_summary').generateUrl() }}" class="btn btn-default">Mégse</a>
+                </form>
+            </div>
+        </div>
+        {% include 'season_summary/_summary.html.twig' %}
+    </main>
+</div>
+</body>
+</html>

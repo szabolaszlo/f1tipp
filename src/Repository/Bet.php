@@ -104,6 +104,10 @@ class Bet extends EntityRepository
             ->innerJoin(\App\Entity\User::class, 'user', Join::WITH, 'topRaceBet.user_id = user.id AND user.isAlterChamps = 1')
             ->where('topRaceBet.pointSummary > 0')
             ->orderBy('topRaceBet.pointSummary', 'DESC')
+            // holtversenyben determinisztikus sorrend (név, majd id): a mentett szezon-összesítő ezzel vethető össze
+            ->addOrderBy('user.name', 'ASC')
+            ->addOrderBy('user.id', 'ASC')
+            ->addOrderBy('topRaceBet.id', 'ASC')
             ->getQuery()
             ->getResult();
 
@@ -146,6 +150,10 @@ class Bet extends EntityRepository
             ->innerJoin(\App\Entity\User::class, 'user', Join::WITH, 'topQualifyBet.user_id = user.id AND user.isAlterChamps = 1')
             ->where('topQualifyBet.pointSummary > 0')
             ->orderBy('topQualifyBet.pointSummary', 'DESC')
+            // holtversenyben determinisztikus sorrend (név, majd id): a mentett szezon-összesítő ezzel vethető össze
+            ->addOrderBy('user.name', 'ASC')
+            ->addOrderBy('user.id', 'ASC')
+            ->addOrderBy('topQualifyBet.id', 'ASC')
             ->getQuery()
             ->getResult();
 

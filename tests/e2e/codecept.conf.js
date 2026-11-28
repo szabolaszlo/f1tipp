@@ -47,6 +47,7 @@ exports.config = {
         adminPage: './pages/AdminPage.js',
         seasonResetPage: './pages/SeasonResetPage.js',
         seasonSummaryPage: './pages/SeasonSummaryPage.js',
+        adminSeasonSummaryPage: './pages/AdminSeasonSummaryPage.js',
     },
     plugins: {
         screenshotOnFail: {enabled: true},

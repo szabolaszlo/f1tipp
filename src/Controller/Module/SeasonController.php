@@ -38,7 +38,7 @@ class SeasonController extends AbstractController
     }
 
     /**
-     * Mentett év: csak az összesítő (5 perces public cache + ETag). Az élő év mentés nélkül: az élő összesítő,
+     * Mentett év: csak az összesítő (no-cache + ETag: mindig újraellenőrzött, változatlanul 304). Az élő év mentés nélkül: az élő összesítő,
      * alatta a hétvégi táblák (cache-fejléc nélkül, mint a /module/results). Minden más év: 404.
      */
     #[Route(path: '/module/season/{year}', name: 'season', requirements: ['year' => '\d{4}'], methods: ['GET'])]
@@ -52,9 +52,10 @@ class SeasonController extends AbstractController
         $saved = $this->summaries->find($year);
 
         if ($saved !== null) {
+            // no-cache + ETag: a böngésző minden alkalommal újraellenőriz (mentés/törlés után azonnal friss), változatlan
+            // adatnál 304-et kap. (A session-listener a választ úgyis private, max-age=0-ra írja, mert minden látogató kap sessiont.)
             $response = new Response();
-            $response->setPublic();
-            $response->setMaxAge(300);
+            $response->headers->addCacheControlDirective('no-cache');
             $response->setEtag(md5($year . $saved->getGeneratedAt()->format('U')));
             if ($response->isNotModified($request)) {
                 return $response;

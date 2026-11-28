@@ -99,7 +99,7 @@ class E2eScenarios
         'others-bet', 'others-bet-closed', 'race-closer', 'recent-weekend', 'finished-weekend',
         'sprint-open-weekend', 'sprint-results-entered', 'season', 'sprint-season', 'results-without-user3',
         'results-tie', 'previous-season', 'previous-season-no-archive', 'previous-season-moved', 'current-season',
-        'season-archives',
+        'season-archives', 'season-unfinished',
     ];
 
     /**
@@ -200,7 +200,7 @@ class E2eScenarios
             return $this->buildSeason($now, $name === 'sprint-season');
         }
 
-        if (in_array($name, ['previous-season', 'previous-season-no-archive', 'previous-season-moved', 'current-season', 'season-archives'], true)) {
+        if (in_array($name, ['previous-season', 'previous-season-no-archive', 'previous-season-moved', 'current-season', 'season-archives', 'season-unfinished'], true)) {
             return $this->buildSeasonReset($now, $name);
         }
 
@@ -389,6 +389,7 @@ class E2eScenarios
      * archív Információ (slug = Y; a no-archive nélküle), egy üzenőfal-üzenet és egy beállítás.
      * previous-season-moved: a 2. hétvége futama már a közeljövőbe tolva (eredménnyel).
      * current-season: az idei szezon egyetlen, éppen lezajlott hétvégéje (eredménnyel), a 3. hétvége jövő héten.
+     * season-unfinished: mint a previous-season, de a 2. hétvégének (Y-07-04/05) nincs eredménye (tippek vannak).
      * season-archives: mint a previous-season, plusz mentett összesítők Y-2, Y-3, Y-4-re és egy Y-5 Információ (seedArchives).
      */
     private function buildSeasonReset(\DateTimeImmutable $now, string $name): array
@@ -431,6 +432,11 @@ class E2eScenarios
                 $this->bet($user, $events[$key($w, 'race')], $raceTip, $safetyCar);
             }
             $this->em->flush();
+
+            // season-unfinished: a 2. hétvége tippekkel, de eredmény nélkül (az évad nem kész)
+            if ($name === 'season-unfinished' && $w === 'w2') {
+                continue;
+            }
 
             // időrendben, eseményenként számolva, ahogy az admin rögzítené
             $results[$key($w, 'qualify')] = $this->result($events[$key($w, 'qualify')], self::Q)->getId();

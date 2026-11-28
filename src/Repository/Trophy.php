@@ -82,6 +82,10 @@ class Trophy extends EntityRepository
             ->innerJoin(\App\Entity\User::class, 'user', Join::WITH, 'topWeekendUsers.user = user.id AND user.isAlterChamps = 1')
             ->where('topWeekendUsers.point > 0')
             ->orderBy('topWeekendUsers.point', 'DESC')
+            // holtversenyben determinisztikus sorrend (név, majd id): a mentett szezon-összesítő ezzel vethető össze
+            ->addOrderBy('user.name', 'ASC')
+            ->addOrderBy('user.id', 'ASC')
+            ->addOrderBy('topWeekendUsers.id', 'ASC')
             ->getQuery()
             ->getResult();
 
