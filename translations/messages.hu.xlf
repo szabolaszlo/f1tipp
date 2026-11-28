@@ -215,6 +215,15 @@
       <trans-unit id="flash_championship_points_recalculated"><source>flash_championship_points_recalculated</source><target>%count% kiszámolt hétvége bajnoki pontjai újraszámolva</target></trans-unit>
       <trans-unit id="flash_re_calculate"><source>flash_re_calculate</source><target>Eredmények újraszámolva</target></trans-unit>
       <trans-unit id="flash_cache_clear"><source>flash_cache_clear</source><target>Esemény Cachek törölve</target></trans-unit>
+      <trans-unit id="season_summary_title"><source>season_summary_title</source><target>Szezon-összesítő</target></trans-unit>
+      <trans-unit id="season_summary_main"><source>season_summary_main</source><target>Egyéni pontverseny</target></trans-unit>
+      <trans-unit id="season_summary_alternative"><source>season_summary_alternative</source><target>Alternatív pontverseny</target></trans-unit>
+      <trans-unit id="season_summary_trophies"><source>season_summary_trophies</source><target>Kupák</target></trans-unit>
+      <trans-unit id="season_summary_best_of"><source>season_summary_best_of</source><target>Legjobbak</target></trans-unit>
+      <trans-unit id="season_summary_best_of_qualify"><source>season_summary_best_of_qualify</source><target>Időmérők Legjobbjai</target></trans-unit>
+      <trans-unit id="season_summary_best_of_race"><source>season_summary_best_of_race</source><target>Futamok Legjobbjai</target></trans-unit>
+      <trans-unit id="season_summary_best_of_weekend"><source>season_summary_best_of_weekend</source><target>Hétvégék Legjobbjai</target></trans-unit>
+      <trans-unit id="season_summary_unreadable"><source>season_summary_unreadable</source><target>Az év összesítője nem olvasható.</target></trans-unit>
   </body>
     </file>
 </xliff>

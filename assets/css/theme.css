@@ -1720,3 +1720,12 @@ hr {
         padding: 6px 4px;
     }
 }
+
+/* Eredmények oldal évfülei (Results.vue): a kiválasztott év sárga, mint a többi kiválasztott állapot */
+.f1-season-tabs .btn-new.active,
+.f1-season-tabs .btn-new.active:hover,
+.f1-season-tabs .btn-new.active:focus {
+    color: #111;
+    background-color: var(--f1-select);
+    border-color: var(--f1-select);
+}

@@ -13,6 +13,7 @@ use App\Entity\Qualify;
 use App\Entity\Race;
 use App\Entity\Result;
 use App\Entity\ResultAttribute;
+use App\Entity\SeasonSummary;
 use App\Entity\Setting;
 use App\Entity\SprintQualify;
 use App\Entity\User;
@@ -98,7 +99,64 @@ class E2eScenarios
         'others-bet', 'others-bet-closed', 'race-closer', 'recent-weekend', 'finished-weekend',
         'sprint-open-weekend', 'sprint-results-entered', 'season', 'sprint-season', 'results-without-user3',
         'results-tie', 'previous-season', 'previous-season-no-archive', 'previous-season-moved', 'current-season',
+        'season-archives',
     ];
+
+    /**
+     * season-archives: mentett összesítők a tavalyi (élő) év (Y) előtti évekre. Y-2: minden blokk (holtverseny a
+     * main-ben és a futamok legjobbjainál), Y-3: csak a pontverseny, Y-4: ismeretlen (2-es) sémaverzió.
+     * Az évet ("year") a seed teszi bele. Az elvárt értékek a season_summary.feature-ben.
+     */
+    public const ARCHIVE_FULL = [
+        'schemaVersion' => 1,
+        'standings' => [
+            ['key' => 'main', 'rows' => [
+                ['place' => 1, 'name' => 'Archív Anna', 'points' => 300, 'trophies' => ['gold' => 2, 'silver' => 0, 'bronze' => 1]],
+                ['place' => 2, 'name' => 'Árvíztűrő Ödön', 'points' => 280, 'trophies' => ['gold' => 1, 'silver' => 1, 'bronze' => 0]],
+                ['place' => 3, 'name' => 'Archív Béla', 'points' => 280, 'trophies' => ['gold' => 0, 'silver' => 1, 'bronze' => 1]],
+            ]],
+            ['key' => 'alternative', 'rows' => [
+                ['place' => 1, 'name' => 'Árvíztűrő Ödön', 'points' => 150, 'trophies' => null],
+                ['place' => 2, 'name' => 'Archív Anna', 'points' => 140, 'trophies' => null],
+            ]],
+        ],
+        'trophies' => [
+            'values' => ['gold' => 25, 'silver' => 18, 'bronze' => 15],
+            'rows' => [
+                ['name' => 'Archív Anna', 'gold' => 2, 'silver' => 0, 'bronze' => 1, 'points' => 65],
+                ['name' => 'Árvíztűrő Ödön', 'gold' => 1, 'silver' => 1, 'bronze' => 0, 'points' => 43],
+                ['name' => 'Archív Béla', 'gold' => 0, 'silver' => 1, 'bronze' => 1, 'points' => 33],
+            ],
+        ],
+        'bestOf' => [
+            ['key' => 'qualify', 'rows' => [['names' => ['Archív Anna'], 'points' => 40]]],
+            ['key' => 'race', 'rows' => [
+                ['names' => ['Archív Anna', 'Archív Béla'], 'points' => 22],
+                ['names' => ['Árvíztűrő Ödön'], 'points' => 19],
+            ]],
+            ['key' => 'weekend', 'rows' => [['names' => ['Árvíztűrő Ödön'], 'points' => 15]]],
+        ],
+    ];
+
+    public const ARCHIVE_MAIN_ONLY = [
+        'schemaVersion' => 1,
+        'standings' => [['key' => 'main', 'rows' => [
+            ['place' => 1, 'name' => 'Régi Rozi', 'points' => 204, 'trophies' => null],
+            ['place' => 2, 'name' => 'Régi Rudi', 'points' => 190, 'trophies' => null],
+        ]]],
+        'trophies' => null,
+        'bestOf' => [],
+    ];
+
+    public const ARCHIVE_FUTURE_SCHEMA = [
+        'schemaVersion' => 2,
+        'standings' => [['key' => 'main', 'rows' => [['place' => 1, 'name' => 'Jövő Jenő', 'points' => 99, 'trophies' => null]]]],
+        'trophies' => null,
+        'bestOf' => [],
+    ];
+
+    /** season-archives: Y-5-re csak egy régi Információ-bejegyzés van (nem ad fület) */
+    public const ARCHIVE_INFORMATION_ONLY_CONTENT = '<p>E2E csak Információ</p>';
 
     /** az üzenőfal-üzenet és a beállítás, amelynek a szezonváltás után is meg kell maradnia */
     public const KEPT_MESSAGE = 'E2E üzenet, ami megmarad';
@@ -142,7 +200,7 @@ class E2eScenarios
             return $this->buildSeason($now, $name === 'sprint-season');
         }
 
-        if (in_array($name, ['previous-season', 'previous-season-no-archive', 'previous-season-moved', 'current-season'], true)) {
+        if (in_array($name, ['previous-season', 'previous-season-no-archive', 'previous-season-moved', 'current-season', 'season-archives'], true)) {
             return $this->buildSeasonReset($now, $name);
         }
 
@@ -331,6 +389,7 @@ class E2eScenarios
      * archív Információ (slug = Y; a no-archive nélküle), egy üzenőfal-üzenet és egy beállítás.
      * previous-season-moved: a 2. hétvége futama már a közeljövőbe tolva (eredménnyel).
      * current-season: az idei szezon egyetlen, éppen lezajlott hétvégéje (eredménnyel), a 3. hétvége jövő héten.
+     * season-archives: mint a previous-season, plusz mentett összesítők Y-2, Y-3, Y-4-re és egy Y-5 Információ (seedArchives).
      */
     private function buildSeasonReset(\DateTimeImmutable $now, string $name): array
     {
@@ -404,12 +463,35 @@ class E2eScenarios
             $this->em->flush();
         }
 
+        if ($name === 'season-archives') {
+            $this->seedArchives((int) $now->format('Y') - 1);
+        }
+
         return [
             'serverNow' => $now->getTimestamp(),
             'year' => (int) $now->format('Y'),
             'events' => $this->eventInfo($events),
             'results' => $results,
         ];
+    }
+
+    /** a tavalyi (élő) év (Y) előtti évek mentett összesítői, és egy csak Információval bíró év */
+    private function seedArchives(int $liveYear): void
+    {
+        $generatedAt = new \DateTimeImmutable('2026-11-28 10:00:00');
+        foreach ([2 => self::ARCHIVE_FULL, 3 => self::ARCHIVE_MAIN_ONLY, 4 => self::ARCHIVE_FUTURE_SCHEMA] as $yearsBack => $data) {
+            $year = $liveYear - $yearsBack;
+            $data = ['schemaVersion' => $data['schemaVersion'], 'year' => $year] + $data;
+            $this->em->persist(new SeasonSummary($year, $data, SeasonSummary::SOURCE_INFORMATION, $generatedAt));
+        }
+
+        $information = new Information();
+        $information->setSlug((string) ($liveYear - 5));
+        $information->setTitle((string) ($liveYear - 5));
+        $information->setContent(self::ARCHIVE_INFORMATION_ONLY_CONTENT);
+        $information->setNews(false);
+        $this->em->persist($information);
+        $this->em->flush();
     }
 
     /** @param array<string, Event> $events */

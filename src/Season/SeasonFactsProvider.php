@@ -21,10 +21,7 @@ class SeasonFactsProvider
         $connection = $this->em->getConnection();
         $nowParam = $now->format('Y-m-d H:i:s');
 
-        $closingYear = $this->nullableInt($connection->fetchOne(
-            'SELECT YEAR(MAX(e.date_time)) FROM `event` e INNER JOIN result r ON r.event = e.id'
-        ));
-        $currentYear = $this->nullableInt($connection->fetchOne('SELECT YEAR(MAX(date_time)) FROM `event`'));
+        ['closingYear' => $closingYear, 'currentYear' => $currentYear] = $this->years();
 
         return new SeasonFacts(
             $this->counts(),
@@ -42,6 +39,23 @@ class SeasonFactsProvider
             ),
             $this->nonTransactionalTables(),
         );
+    }
+
+    /**
+     * closingYear: a legutolsó eredményes esemény éve (a lezárandó szezon); currentYear: az események legnagyobb éve.
+     *
+     * @return array{closingYear: ?int, currentYear: ?int}
+     */
+    public function years(): array
+    {
+        $connection = $this->em->getConnection();
+
+        return [
+            'closingYear' => $this->nullableInt($connection->fetchOne(
+                'SELECT YEAR(MAX(e.date_time)) FROM `event` e INNER JOIN result r ON r.event = e.id'
+            )),
+            'currentYear' => $this->nullableInt($connection->fetchOne('SELECT YEAR(MAX(date_time)) FROM `event`')),
+        ];
     }
 
     /**
