@@ -1,6 +1,6 @@
 # Szezon-összesítő (egységes évi eredmény JSON-ból) – design
 
-Dátum: 2026-11-28 · Státusz: tervezet · Branch: `season_result` (a `season-reset`-ből)
+Dátum: 2026-11-28 · Státusz: megvalósítva (2026-11-28) · Branch: `season_result` (a `season-reset`-ből)
 
 ## Cél és miért
 
@@ -57,12 +57,12 @@ A cél:
 | Oszlop | Típus | Megjegyzés |
 |---|---|---|
 | `year` | `SMALLINT UNSIGNED` PK | az évszám |
-| `data` | `LONGTEXT` | a JSON (lásd lent), `utf8mb4` |
+| `data` | `LONGTEXT` | a JSON (lásd lent), `utf8mb4`, ékezetekkel olvashatóan (`JSON_UNESCAPED_UNICODE`) |
 | `source` | `VARCHAR(32)` | `live` (admin generálás) vagy `information` (a régi bejegyzésből konvertálva) |
 | `generated_at` | `DATETIME` | mentés ideje, ebből készül az ETag is |
 
 - InnoDB, `utf8mb4`. A MySQL 5.6-ban nincs `JSON` típus, ezért `LONGTEXT`.
-- Entity: `App\Entity\SeasonSummary`. A JSON-t `json` Doctrine típus kezeli (az 5.6-on `LONGTEXT`-re képződik).
+- Entity: `App\Entity\SeasonSummary`. A `data` Doctrine `text` típus (LONGTEXT), a JSON kódolását az entity végzi: a `doctrine.yaml` `server_version`-je 5.7.9, amire a `json` típus `JSON` oszlopot generálna, ami a lokális MySQL 5.6-on nem létezik (élesen MariaDB 10.11 fut).
 - Prod: a `docs/sql/pending.sql` új szakasza a `CREATE TABLE`, és egy következő szakasza a konvertált 12 év `INSERT`-jei.
 
 ### A JSON (1-es séma)
@@ -109,7 +109,8 @@ Példa egy 2019-es évre:
 Egy `SeasonSummaryBuilder` service állítja elő ugyanezt a struktúrát az élő adatokból. Ugyanezt a kimenetet mutatja az aktuális év fülén, és ugyanezt menti el kigeneráláskor. Így pontosan az kerül az archívumba, amit a játékosok egész évben láttak.
 
 - `main`: a VB-tábla sorrendje (`UserChampionshipOrderResolver::getUserChampionShipOrder()`), `alternativePointSummary` pontokkal, `getPodiumTrophies()` kupákkal.
-- `trophies`: a `SeasonTrophiesController` számítása (`getAlternativeChampionshipUsers()` + kupánként 25/18/15). A számítást ki kell emelni egy közös service-be, hogy a Kupák oldal és a builder ugyanazt használja. Ehhez a pontértékek is a közös service-be kerülnek.
+- `trophies`: a `SeasonTrophiesController` számítása (`getAlternativeChampionshipUsers()` + kupánként 25/18/15), kiemelve a közös `TrophyStandings`-be, hogy a Kupák oldal és a builder ugyanazt használja. Sorrend: pont, arany, ezüst, bronz szerint csökkenő, végül a bemenet sorrendje.
+- Holtversenyben minden lekérdezés determinisztikus (név, majd id): a „Legjobbjai” listák, a VB-sorrend és a Kupák bemenete. Enélkül az újragenerált összesítő tartalma lekérdezésenként változhatna, és hamis „eltér” figyelmeztetés tiltaná a nullázást.
 - `bestOf`: `Bet::getTopQualifyBets()`, `Bet::getTopRaceBets()`, `Trophy::getTopWeekendUsers()`, ugyanúgy, mint az oldalsáv.
 - Élő `alternative` blokk nincs.
 - A builder a meglévő cache-elt lekérdezéseket használja (2LC, ResultCache), új cache réteget nem vezet be. A hideg és meleg utat a megvalósítás után meg kell mérni (CLAUDE.md: tudatos cache-stratégia).
@@ -182,13 +183,13 @@ Egy végpont: `GET /module/season/{year}` → HTML.
 
 ### Kinézet
 
-- Az összesítő a VB-tábla stílusát használja (`f1-vb-table`, `f1-row`, `trophy.icon` makró), a kupablokk a Kupák oldal tábláját. A kockás zászló és az online pötty archív évben nem jelenik meg.
+- A pontversenyek a VB-tábla stílusát használják (`f1-vb-table`, `f1-row`, `trophy.icon` makró darabszámmal). A kupablokkban a kupák a Trófeák oldalhoz hasonlóan darabonként egymás mellett állnak (sok kupánál tördelve). A kockás zászló és az online pötty archív évben nem jelenik meg.
 - A blokkok sorrendje: Egyéni pontverseny → Alternatív pontverseny (ha van) → Kupák (ha van) → Legjobbak (ha van). A hiányzó blokk nem jelenik meg, üres helyet sem hagy.
 - Mobilon is a panelben marad (a meglévő VB-tábla mobil viselkedése szerint).
 
 ## Cache
 
-- **Mentett év:** a válasz `Cache-Control: public, max-age=300` + `ETag` (`year` + `generated_at`), `isNotModified` kezeléssel. Nem `immutable`, mert az admin felülírhatja.
+- **Mentett év:** a válasz `Cache-Control: no-cache` + `ETag` (`year` + `generated_at`), `isNotModified` kezeléssel: a böngésző minden alkalommal újraellenőriz, változatlan adatnál 304-et kap, mentés/törlés után azonnal friss. (A session-listener a választ úgyis `private, max-age=0`-ra írja, mert minden látogató kap sessiont.)
 - **Élő év:** ugyanaz a cache-viselkedés, mint ma a `/module/results`-nak (nincs `max-age`, a `module_reload.js` miatt).
 - **Mentés/törlés után:** a `season_summary` írás az EasyAdminon kívül történik, ezért a CLAUDE.md szerint mindhárom cache-t üríteni kell: 2LC régiók, `FileCache::clearAll()`, `ResultCache::deleteAll()`.
 - HTTP cache réteg nincs (nem cél).
@@ -254,3 +255,13 @@ Szezonváltás:
 - A végpontok pontos nevei, a Twig-részlet szerkezete, a fordítási kulcsok neve.
 - A konverziós szkript nyelve és felépítése.
 - Hogy a `/module/results` megmarad-e külön végpontként, vagy beolvad a `/module/season/{year}`-be (a `module_reload.js` használatát ellenőrizni kell).
+
+## Eltérések az eredeti tervtől
+
+| Dátum | Eredetileg | Most | Miért |
+|---|---|---|---|
+| 2026-11-28 | `data`: Doctrine `json` típus | Doctrine `text` (LONGTEXT), az entity kódol | A `server_version: 5.7.9` miatt a `json` típus `JSON` oszlopot generálna, ami a lokális MySQL 5.6-on nincs (user döntése; a Docker → MariaDB 10.11 igazítás külön backlog). |
+| 2026-11-28 | Mentett év: `public, max-age=300` + ETag | `no-cache` + ETag | A max-age ütközött az anti-céllal (mentés/törlés után régi állapot); élesen a session-listener miatt amúgy sem érvényesült (user döntése). |
+| 2026-11-28 | Holtversenyes sorrend nem szabályozott | Név, majd id szerint mindenhol | Az e2e kimutatta, hogy enélkül az újragenerált összesítő hamisan „eltér” (user döntése). |
+| 2026-11-28 | Kupák: a Kupák oldal tábláját használja | Darabonként egymás mellé rakott kupák, tördelve | A user kérése: látványosabb, mint az ikon + darabszám. |
+| 2026-11-28 | Konverzió: a forrás minden sora | A 2019-es `TesztElek` tesztfiók kihagyva | A user döntése a konverziós riport után. |
