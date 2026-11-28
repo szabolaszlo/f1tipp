@@ -326,6 +326,8 @@ class E2eScenarios
         return array_map(fn (Event $event) => [
             'id' => $event->getId(),
             'deadline' => $event->getDateTime()->getTimestamp(),
+            // ahogy a táblafejléc kiírja (templates/extension/result_table/_board_head.html.twig)
+            'time' => $event->getDateTime()->format('M. d. H:i'),
         ], $events);
     }
 

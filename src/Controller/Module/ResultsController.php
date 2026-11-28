@@ -40,7 +40,7 @@ class ResultsController extends AbstractController
     {
         // a kulcshoz elég a COUNT, a teljes listát csak cache-miss esetén töltjük be
         $resultRepository = $this->doctrine->getRepository(\App\Entity\Result::class);
-        $cacheKey = 'results_v2_' . $resultRepository->getResultCount();
+        $cacheKey = 'results_v3_' . $resultRepository->getResultCount();
 
         $cacheData = $cache->get($cacheKey);
 

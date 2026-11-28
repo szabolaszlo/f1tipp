@@ -8,6 +8,8 @@
     --f1-bg: #14141b;
     --f1-panel: #1b1b24;
     --f1-row: #1f1f29;
+    /* táblázatok zebracsíkja: a panelnél jól láthatóan világosabb (a --f1-row csak hover/üzenet háttér) */
+    --f1-stripe: #25252f;
     --f1-line: #2a2a35;
     --f1-chip: #24242f;
     --f1-text: #e6e6ec;
@@ -181,6 +183,20 @@ a:hover, a:focus {
     margin-left: 8px;
 }
 
+.f1-board__time {
+    flex: none;
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, .08);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .3px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
 .f1-board__meta a {
     color: inherit;
 }
@@ -224,7 +240,7 @@ a:hover, a:focus {
 }
 
 .f1-row:nth-child(even) {
-    background: var(--f1-row);
+    background: var(--f1-stripe);
 }
 
 .f1-pos {
@@ -357,7 +373,7 @@ a:hover, a:focus {
 }
 
 .f1-tiprow:nth-child(even) {
-    background: var(--f1-row);
+    background: var(--f1-stripe);
 }
 
 .f1-tiprow > .f1-name {
@@ -454,7 +470,8 @@ a:hover, a:focus {
 
 .f1-chip--res {
     color: var(--f1-text);
-    background: var(--f1-chip);
+    /* egy árnyalattal a zebracsík (--f1-stripe) fölött, hogy a csíkozott sorban se olvadjon bele */
+    background: #2e2e3a;
     border-color: transparent;
     border-left: 2px solid var(--f1-faint);
     border-radius: 2px;
@@ -530,6 +547,7 @@ a:hover, a:focus {
         margin-left: 2px;
     }
 
+    .f1-board__meta.f1-hide-mobile,
     .f1-board__meta .f1-hide-mobile {
         display: none;
     }
@@ -651,7 +669,7 @@ a:hover, a:focus {
 }
 
 .table-striped > tbody > tr:nth-of-type(odd) {
-    background-color: var(--f1-row);
+    background-color: var(--f1-stripe);
 }
 
 .bets-table-head {
@@ -1503,7 +1521,7 @@ hr {
 }
 
 .f1-select__option:nth-child(even) {
-    background: var(--f1-row);
+    background: var(--f1-stripe);
 }
 
 .f1-select__option.is-active {
