@@ -15,8 +15,6 @@ class SeasonChecklist
     /** a Szabályzat Információ-bejegyzés id-ja (a Rules.vue fixen ezt kéri) */
     public const RULES_INFORMATION_ID = 23;
 
-    private const HASHED_IMAGE_PATTERN = '#/build/images/[^"\'\s]+\.[0-9a-f]{8}\.(png|svg|jpe?g|gif|webp)#';
-
     /**
      * @param list<array{drivers: list<string>}> $teams a f1tipp.teams paraméter
      */
@@ -36,8 +34,6 @@ class SeasonChecklist
             'before_reset' => [
                 new ChecklistItem('backup', ChecklistItem::MANUAL, 'DB-mentés: Nethely phpMyAdmin → export'),
                 $this->archive($facts),
-                $this->hashedImages($facts),
-                $this->alterArchive($facts),
             ],
             'new_season' => [
                 $this->staleEvents($now),
@@ -74,16 +70,6 @@ class SeasonChecklist
     }
 
     /**
-     * @return list<string> az összes, hash-es fájlnevű (a következő buildnél eltörő) kép-URL
-     */
-    public static function findHashedImageUrls(string $html): array
-    {
-        preg_match_all(self::HASHED_IMAGE_PATTERN, $html, $matches);
-
-        return array_values(array_unique($matches[0]));
-    }
-
-    /**
      * @param list<string>                       $activeShorts az aktív pilóták kódjai
      * @param list<array{drivers: list<string>}> $teams
      *
@@ -107,50 +93,13 @@ class SeasonChecklist
             return new ChecklistItem('archive', ChecklistItem::NEUTRAL, 'Nincs lezárandó szezon, nincs mit archiválni');
         }
 
-        return $facts->archiveExists
-            ? new ChecklistItem('archive', ChecklistItem::OK, sprintf('A „%d” archív Információ-bejegyzés megvan', $facts->closingYear))
-            : new ChecklistItem('archive', ChecklistItem::FAIL, sprintf('Hiányzik a „%d” archív Információ-bejegyzés (a nullázás tiltva)', $facts->closingYear));
-    }
-
-    private function hashedImages(SeasonFacts $facts): ChecklistItem
-    {
-        if ($facts->closingYear === null) {
-            return new ChecklistItem('hashed_images', ChecklistItem::NEUTRAL, 'Nincs lezárandó szezon, nincs archív bejegyzés');
+        if (!$facts->archiveExists) {
+            return new ChecklistItem('archive', ChecklistItem::FAIL, sprintf('Hiányzik a(z) %d. év mentett összesítője (a nullázás tiltva)', $facts->closingYear));
         }
 
-        $contents = $this->connection->fetchFirstColumn(
-            'SELECT content FROM information WHERE slug IN (?, ?)',
-            [(string) $facts->closingYear, 'alter-' . $facts->closingYear]
-        );
-        $urls = [];
-        foreach ($contents as $content) {
-            $urls = [...$urls, ...self::findHashedImageUrls((string) $content)];
-        }
-        $urls = array_values(array_unique($urls));
-
-        if ($urls === []) {
-            return new ChecklistItem('hashed_images', ChecklistItem::OK, 'Az archív bejegyzésekben nincs hash-es kép-URL');
-        }
-
-        return new ChecklistItem(
-            'hashed_images',
-            ChecklistItem::FAIL,
-            'Hash-es kép-URL az archív bejegyzésben, a következő buildnél eltörik (nem tiltja a nullázást)',
-            implode(', ', $urls)
-        );
-    }
-
-    private function alterArchive(SeasonFacts $facts): ChecklistItem
-    {
-        if ($facts->closingYear === null) {
-            return new ChecklistItem('alter_archive', ChecklistItem::NEUTRAL, 'Nincs lezárandó szezon');
-        }
-
-        return new ChecklistItem(
-            'alter_archive',
-            ChecklistItem::INFO,
-            sprintf('„alter-%d” bejegyzés: %s', $facts->closingYear, $facts->alterArchiveExists ? 'létezik' : 'nincs (csak ha volt alternatív összesítő)')
-        );
+        return $facts->archiveStale
+            ? new ChecklistItem('archive', ChecklistItem::FAIL, sprintf('A(z) %d. év mentett összesítője eltér az élő adatoktól (a nullázás tiltva)', $facts->closingYear))
+            : new ChecklistItem('archive', ChecklistItem::OK, sprintf('A(z) %d. év összesítője elmentve', $facts->closingYear));
     }
 
     private function staleEvents(\DateTimeImmutable $now): ChecklistItem

@@ -1,9 +1,9 @@
 const assert = require('assert');
-const {ctx, TROPHIES, eventOf, list, rowsOf, seed, yearOf, loginAs} = require('./context');
+const {ctx, TROPHIES, eventOf, list, rowsOf, seed, yearOf, loginAs, currentSeasonYear} = require('./context');
 
 // Szezon-összesítők: az Eredmények oldal évei (mentett és élő összesítő) és az admin "Szezon-összesítők" oldala.
 // Az évek a feature-ben a tavalyi (élő) évhez képest: "Y", "Y-2" (src/E2e/E2eScenarios.php: season-archives).
-const {I, seasonSummaryPage, sidebarPage, adminSeasonSummaryPage: adminPage, adminPage: easyAdminPage} = inject();
+const {I, seasonSummaryPage, sidebarPage, seasonResetPage, adminSeasonSummaryPage: adminPage, adminPage: easyAdminPage} = inject();
 
 /** "Y", "Y-2", "Y+1" -> évszám (Y = a seed szerinti tavalyi év); a sima évszám marad */
 const yearOfToken = token => {
@@ -60,6 +60,14 @@ Then('a/az {string} blokk sorai:', async (block, table) => {
     assert.deepStrictEqual(await seasonSummaryPage.standingRows(block), expected, `${block} blokk sorai`);
 });
 
+// csak a megadott oszlopok (név, pont, kupák), név szerint rendezve: teljes holtversenyben a sorrend nem tárgya a tesztnek
+Then('a/az {string} blokk sorai, sorrendtől függetlenül:', async (block, table) => {
+    const byName = (a, b) => a.név.localeCompare(b.név);
+    const expected = rowsOf(table).map(r => ({név: r['név'], pont: Number(r['pont']), kupák: trophyCounts(r['kupák'])})).sort(byName);
+    const actual = (await seasonSummaryPage.standingRows(block)).map(r => ({név: r.név, pont: r.pont, kupák: r.kupák})).sort(byName);
+    assert.deepStrictEqual(actual, expected);
+});
+
 Then('az összesítő kupatáblája:', async table => {
     const expected = rowsOf(table).map(r => ({név: r['név'], kupák: trophyCounts(r['kupák']), pont: Number(r['pont'])}));
     assert.deepStrictEqual(await seasonSummaryPage.trophyRows(), expected);
@@ -86,8 +94,13 @@ Then('nincsenek hétvégi táblák', async () => {
     assert.strictEqual(await seasonSummaryPage.weekendCount(), 0);
 });
 
+// "C": az új szezon éve (az események legkésőbbi dátumának éve), a többi token mint a yearOfToken-nél
 Then('az Eredmények oldal évfülei: {string}', async tokens => {
-    assert.deepStrictEqual(await seasonSummaryPage.tabs(), list(tokens).map(t => String(yearOfToken(t))));
+    const years = [];
+    for (const token of list(tokens)) {
+        years.push(String(token === 'C' ? await currentSeasonYear() : yearOfToken(token)));
+    }
+    assert.deepStrictEqual(await seasonSummaryPage.tabs(), years);
 });
 
 Then('az Eredmények oldal évfülei között nincs: {string}', async token => {
@@ -263,5 +276,22 @@ When('a böngészőben közvetlenül megnyitja az {string} év előnézetét', t
     I.amOnPage(adminPage.previewPath(yearOfToken(token)));
     adminPage.waitForTable();
 });
+
+// --- Szezonváltás oldal: link a Szezon-összesítőkre, ha a mentett összesítő hiányzik vagy elavult
+
+Then('a Szezonváltás oldalon van link a Szezon-összesítőkre', () => {
+    I.seeElement('#season-reset-summary-link');
+    I.click('#season-reset-summary-link');
+    adminPage.seeTitle();
+});
+
+Then('az {string} ellenőrzés linkje a Szezon-összesítők oldalra visz', key => {
+    seasonResetPage.open();
+    seasonResetPage.clickCheckLink(key);
+    adminPage.seeTitle();
+    adminPage.waitForTable();
+});
+
+Then('a Szezonváltás oldalon nincs link a Szezon-összesítőkre a tiltásoknál', () => I.dontSeeElement('#season-reset-summary-link'));
 
 module.exports = {yearOfToken};

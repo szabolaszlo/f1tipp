@@ -26,14 +26,29 @@ class SeasonResetGuardTest extends TestCase
         $this->assertSame(['Nincs mit nullázni.'], $this->guard->blockReasons($facts, new \DateTimeImmutable('2026-02-01')));
     }
 
-    public function test_missing_archive_blocks(): void
+    public function testMissingSummaryBlocks(): void
     {
         $facts = $this->facts(closingYear: 2025, archiveExists: false);
 
         $this->assertContains(
-            'Hiányzik a „2025” archív Információ-bejegyzés. Amíg nincs meg, a nullázás tiltva.',
+            'Hiányzik a(z) 2025. év mentett összesítője. Admin → Karbantartás → Szezon-összesítők.',
             $this->guard->blockReasons($facts, new \DateTimeImmutable('2026-02-01'))
         );
+    }
+
+    public function testStaleSummaryBlocks(): void
+    {
+        $facts = $this->facts(closingYear: 2025, archiveStale: true);
+
+        $this->assertSame(
+            ['A(z) 2025. év mentett összesítője eltér az élő adatoktól. Generáld újra.'],
+            $this->guard->blockReasons($facts, new \DateTimeImmutable('2026-02-01'))
+        );
+    }
+
+    public function testFreshSummaryAllows(): void
+    {
+        $this->assertSame([], $this->guard->blockReasons($this->facts(closingYear: 2025), new \DateTimeImmutable('2026-02-01')));
     }
 
     public function test_same_year_blocks_until_new_year(): void
@@ -84,7 +99,7 @@ class SeasonResetGuardTest extends TestCase
 
         $this->assertSame(
             [
-                'Hiányzik a „2026” archív Információ-bejegyzés. Amíg nincs meg, a nullázás tiltva.',
+                'Hiányzik a(z) 2026. év mentett összesítője. Admin → Karbantartás → Szezon-összesítők.',
                 'A 2026. évi szezon 2027. január 1-jétől nullázható.',
             ],
             $this->guard->blockReasons($facts, new \DateTimeImmutable('2026-12-15'))
@@ -105,7 +120,7 @@ class SeasonResetGuardTest extends TestCase
         $this->assertSame(
             [
                 self::NOT_INNODB,
-                'Hiányzik a „2026” archív Információ-bejegyzés. Amíg nincs meg, a nullázás tiltva.',
+                'Hiányzik a(z) 2026. év mentett összesítője. Admin → Karbantartás → Szezon-összesítők.',
                 'A 2026. évi szezon 2027. január 1-jétől nullázható.',
             ],
             $this->guard->blockReasons($facts, new \DateTimeImmutable('2026-12-15'))
@@ -149,6 +164,7 @@ class SeasonResetGuardTest extends TestCase
         ?SeasonCounts $counts = null,
         ?int $closingYear = 2025,
         bool $archiveExists = true,
+        bool $archiveStale = false,
         int $resultsOnFutureEvents = 0,
         int $betsOnFutureEvents = 0,
         array $nonTransactionalTables = [],
@@ -158,7 +174,7 @@ class SeasonResetGuardTest extends TestCase
             $closingYear,
             $closingYear === null ? null : $closingYear + 1,
             $archiveExists,
-            true,
+            $archiveStale,
             $resultsOnFutureEvents,
             $betsOnFutureEvents,
             $nonTransactionalTables,

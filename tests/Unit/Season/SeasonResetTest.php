@@ -3,6 +3,8 @@
 namespace App\Tests\Unit\Season;
 
 use App\Cache\AppCacheFlusher;
+use App\SeasonSummary\SeasonSummaryBuilder;
+use App\SeasonSummary\SeasonSummaryStatus;
 use App\Cache\FileCache;
 use App\Controller\Module\ResultsOfChampionshipController;
 use App\Season\SeasonFactsProvider;
@@ -168,6 +170,6 @@ class SeasonResetTest extends TestCase
 
     private function reset(): SeasonReset
     {
-        return new SeasonReset($this->em, new AppCacheFlusher($this->em, $this->fileCache), new SeasonFactsProvider($this->em));
+        return new SeasonReset($this->em, new AppCacheFlusher($this->em, $this->fileCache), new SeasonFactsProvider($this->em, new SeasonSummaryStatus($this->connection), $this->createStub(SeasonSummaryBuilder::class)));
     }
 }

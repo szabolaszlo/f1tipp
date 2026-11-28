@@ -2,6 +2,7 @@
 
 namespace App\E2e;
 
+use App\Cache\AppCacheFlusher;
 use App\Calculator\Calculator;
 use App\Command\E2e\E2eGuard;
 use App\Entity\Bet;
@@ -17,6 +18,7 @@ use App\Entity\SeasonSummary;
 use App\Entity\Setting;
 use App\Entity\SprintQualify;
 use App\Entity\User;
+use App\SeasonSummary\SeasonSummaryBuilder;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -167,8 +169,13 @@ class E2eScenarios
     private Calculator $calculator;
     private string $kernelEnv;
 
-    public function __construct(EntityManagerInterface $em, Calculator $calculator, string $kernelEnv)
-    {
+    public function __construct(
+        EntityManagerInterface $em,
+        Calculator $calculator,
+        string $kernelEnv,
+        private readonly SeasonSummaryBuilder $summaryBuilder,
+        private readonly AppCacheFlusher $cacheFlusher,
+    ) {
         $this->em = $em;
         $this->calculator = $calculator;
         $this->kernelEnv = $kernelEnv;
@@ -385,8 +392,9 @@ class E2eScenarios
 
     /**
      * Szezonváltás szenáriók. previous-season*: tavalyi (Y = idei év - 1) 2 lezajlott hétvége fix naptári
-     * dátummal, tippekkel, eredménnyel és számolt pontokkal; a 3. hétvége jövő héten. Plusz tavalyi
-     * archív Információ (slug = Y; a no-archive nélküle), egy üzenőfal-üzenet és egy beállítás.
+     * dátummal, tippekkel, eredménnyel és számolt pontokkal; a 3. hétvége jövő héten. Plusz a régi
+     * archív Információ (slug = Y), egy üzenőfal-üzenet és egy beállítás. A previous-season és a -moved Y mentett
+     * összesítőjével (a builderből, source = live); a no-archive, a season-archives és a season-unfinished nélküle.
      * previous-season-moved: a 2. hétvége futama már a közeljövőbe tolva (eredménnyel).
      * current-season: az idei szezon egyetlen, éppen lezajlott hétvégéje (eredménnyel), a 3. hétvége jövő héten.
      * season-unfinished: mint a previous-season, de a 2. hétvégének (Y-07-04/05) nincs eredménye (tippek vannak).
@@ -446,15 +454,14 @@ class E2eScenarios
         }
 
         if ($name !== 'current-season') {
-            if ($name !== 'previous-season-no-archive') {
-                $year = (string) ((int) $now->format('Y') - 1);
-                $information = new Information();
-                $information->setSlug($year);
-                $information->setTitle($year);
-                $information->setContent('<p>E2E archív ' . $year . '</p><img src="/build/images/trophy/trophy_gold.svg">');
-                $information->setNews(false);
-                $this->em->persist($information);
-            }
+            // a régi archív Információ (slug = Y) mindegyikben megvan: a nullázást már a mentett összesítő engedi
+            $year = (string) ((int) $now->format('Y') - 1);
+            $information = new Information();
+            $information->setSlug($year);
+            $information->setTitle($year);
+            $information->setContent('<p>E2E archív ' . $year . '</p><img src="/build/images/trophy/trophy_gold.svg">');
+            $information->setNews(false);
+            $this->em->persist($information);
 
             $message = new Message();
             $message->setUser($this->user('e2e_user'));
@@ -473,12 +480,25 @@ class E2eScenarios
             $this->seedArchives((int) $now->format('Y') - 1);
         }
 
+        // a lezárt év mentett összesítője, ahogy az admin generálná (a nullázás feltétele)
+        if (in_array($name, ['previous-season', 'previous-season-moved'], true)) {
+            $this->saveLiveSummary((int) $now->format('Y') - 1);
+        }
+
         return [
             'serverNow' => $now->getTimestamp(),
             'year' => (int) $now->format('Y'),
             'events' => $this->eventInfo($events),
             'results' => $results,
         ];
+    }
+
+    /** az élő év összesítője a builderből (source = live), friss cache-ekkel, ahogy az admin mentése */
+    private function saveLiveSummary(int $year): void
+    {
+        $this->cacheFlusher->flushAll();
+        $this->em->persist(new SeasonSummary($year, $this->summaryBuilder->build($year), SeasonSummary::SOURCE_LIVE, new \DateTimeImmutable()));
+        $this->em->flush();
     }
 
     /** a tavalyi (élő) év (Y) előtti évek mentett összesítői, és egy csak Információval bíró év */

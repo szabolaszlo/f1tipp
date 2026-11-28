@@ -8,8 +8,8 @@ const {I, actualPage, adminPage, seasonResetPage, trophiesPage} = inject();
 
 // --- kiinduló állapotok
 
-Given('a tavalyi szezon lezárult, az archív bejegyzés megvan', () => seed('previous-season'));
-Given('a tavalyi szezon lezárult, de nincs archív bejegyzés', () => seed('previous-season-no-archive'));
+Given('a tavalyi szezon lezárult, az összesítője mentve', () => seed('previous-season'));
+Given('a tavalyi szezon lezárult, de nincs mentett összesítője', () => seed('previous-season-no-archive'));
 Given('a tavalyi szezon lezárult, de egy eredményes eseményt már jövőbe tettek', () => seed('previous-season-moved'));
 Given('idei eredmény van egy lezajlott eseményen', () => seed('current-season'));
 
@@ -205,33 +205,6 @@ Given('a szuperadmin nullázza a szezont', async () => {
     seasonResetPage.seeSuccess('Szezon nullázva:');
 });
 
-// az Információ id-ja a slug alapján, az Információk listájában keresve
-const informationIdOf = async slug => {
-    adminPage.openIndex('Information', slug);
-    const id = await I.executeScript(slug => {
-        const row = Array.from(document.querySelectorAll('table.datagrid tbody tr[data-id]'))
-            .find(tr => Array.from(tr.querySelectorAll('td')).some(td => td.textContent.trim() === slug));
-        return row ? row.dataset.id : null;
-    }, slug);
-    assert.ok(id, `nincs "${slug}" slugú Információ`);
-    return id;
-};
-
-// a seed tavalyi archív bejegyzése (slug = tavalyi év); a sor menüjéből törölve
-When('a szuperadmin törli a tavalyi archív Információt', async () => {
-    await loginAs(SUPERADMIN);
-    const year = String(yearOf(-1));
-    adminPage.deleteRow('Information', await informationIdOf(year), year);
-});
-
-When('a szuperadmin a tavalyi archív Információ tartalmát átírja erre: {string}', async html => {
-    await loginAs(SUPERADMIN);
-    adminPage.openEdit('Information', await informationIdOf(String(yearOf(-1))));
-    I.waitForFunction(() => window.CKEDITOR && window.CKEDITOR.instances.Information_content
-        && window.CKEDITOR.instances.Information_content.status === 'ready', 15);
-    await I.executeScript(html => window.CKEDITOR.instances.Information_content.setData(html), html);
-    adminPage.saveAndReturn();
-});
 
 // --- az eredmény
 
@@ -256,7 +229,7 @@ Then('az adatbázisban {int} tipp van', async count => {
 });
 
 const DELETED = ['bet', 'bet_attribute', 'result', 'result_attribute', 'alternative_championship', 'trophy'];
-const KEPT = ['event', 'user', 'driver', 'championship_point', 'prize_draw', 'prize', 'information', 'setting', 'message_wall'];
+const KEPT = ['event', 'user', 'driver', 'championship_point', 'prize_draw', 'prize', 'information', 'setting', 'message_wall', 'season_summary'];
 const pick = (object, keys) => Object.fromEntries(keys.map(k => [k, object[k]]));
 const mapValues = (object, fn) => Object.fromEntries(Object.entries(object).map(([k, v]) => [k, fn(v)]));
 
@@ -308,15 +281,6 @@ Then('a Trófeák oldal üres', async () => {
     assert.deepStrictEqual(await trophiesPage.seasonTable(), []);
     I.see('Még nincsenek eredmények', '#main-component');
 });
-
-When('az Eredmények oldalon a tavalyi évre kattint', () => {
-    const year = String(yearOf(-1));
-    I.waitForElement(locate('#main-component button').withText(year));
-    I.click(locate('#main-component button').withText(year));
-});
-
-Then('az oldalon látszik a tavalyi évre: {string}', text =>
-    I.waitForElement(locate('#main-component').withText(withYear(text, yearOf(-1))), 15));
 
 // --- az élő checklist
 

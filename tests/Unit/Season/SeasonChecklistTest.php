@@ -11,18 +11,6 @@ use PHPUnit\Framework\TestCase;
 
 class SeasonChecklistTest extends TestCase
 {
-    public function test_finds_hashed_image_urls(): void
-    {
-        $html = '<p><img src="/build/images/trophy_gold.c61f05af.png"> <img src="/build/images/trophy/trophy_gold.svg"></p>';
-
-        self::assertSame(['/build/images/trophy_gold.c61f05af.png'], SeasonChecklist::findHashedImageUrls($html));
-    }
-
-    public function test_hashless_image_urls_are_not_found(): void
-    {
-        self::assertSame([], SeasonChecklist::findHashedImageUrls('<img src="/build/images/checkered-flag.png">'));
-    }
-
     public function test_drivers_without_team(): void
     {
         $teams = [['name' => 'Red Bull', 'color' => '#3671C6', 'match' => ['red bull'], 'drivers' => ['VER']]];
@@ -52,7 +40,7 @@ class SeasonChecklistTest extends TestCase
 
         self::assertSame(['before_reset', 'new_season', 'after_first_race'], array_keys($sections));
         self::assertSame(
-            ['backup', 'archive', 'hashed_images', 'alter_archive'],
+            ['backup', 'archive'],
             array_map(static fn (ChecklistItem $i) => $i->key, $sections['before_reset'])
         );
         self::assertSame(
@@ -70,31 +58,27 @@ class SeasonChecklistTest extends TestCase
         $sections = $this->checklist('secret')->build($this->facts(closingYear: null, archive: false), new \DateTimeImmutable());
 
         self::assertSame('neutral', $this->item($sections, 'archive')->status);
-        self::assertSame('neutral', $this->item($sections, 'hashed_images')->status);
-        self::assertSame('neutral', $this->item($sections, 'alter_archive')->status);
     }
 
-    public function test_missing_archive_fails(): void
+    public function test_saved_summary_is_ok(): void
     {
-        $sections = $this->checklist('secret')->build($this->facts(archive: false), new \DateTimeImmutable());
+        $item = $this->item($this->checklist('secret')->build($this->facts(), new \DateTimeImmutable()), 'archive');
 
-        self::assertSame('fail', $this->item($sections, 'archive')->status);
+        self::assertSame(['ok', 'A(z) 2026. év összesítője elmentve'], [$item->status, $item->label]);
     }
 
-    public function test_archive_with_hashed_image_fails_and_lists_the_url(): void
+    public function test_missing_summary_fails(): void
     {
-        $connection = $this->createMock(Connection::class);
-        $connection->method('fetchFirstColumn')->willReturnCallback(
-            static fn (string $sql) => str_contains($sql, 'FROM information')
-                ? ['<img src="/build/images/trophy_gold.c61f05af.png">']
-                : []
-        );
-        $checklist = new SeasonChecklist($connection, [], 'secret');
+        $item = $this->item($this->checklist('secret')->build($this->facts(archive: false), new \DateTimeImmutable()), 'archive');
 
-        $item = $this->item($checklist->build($this->facts(), new \DateTimeImmutable()), 'hashed_images');
+        self::assertSame(['fail', 'Hiányzik a(z) 2026. év mentett összesítője (a nullázás tiltva)'], [$item->status, $item->label]);
+    }
 
-        self::assertSame('fail', $item->status);
-        self::assertStringContainsString('/build/images/trophy_gold.c61f05af.png', (string) $item->detail);
+    public function test_stale_summary_fails(): void
+    {
+        $item = $this->item($this->checklist('secret')->build($this->facts(stale: true), new \DateTimeImmutable()), 'archive');
+
+        self::assertSame(['fail', 'A(z) 2026. év mentett összesítője eltér az élő adatoktól (a nullázás tiltva)'], [$item->status, $item->label]);
     }
 
     public function test_stale_events_are_counted_with_the_given_now(): void
@@ -147,9 +131,9 @@ class SeasonChecklistTest extends TestCase
         return new SeasonChecklist($connection, [], $rapidApiKey);
     }
 
-    private function facts(?int $closingYear = 2026, ?int $currentYear = 2027, bool $archive = true): SeasonFacts
+    private function facts(?int $closingYear = 2026, ?int $currentYear = 2027, bool $archive = true, bool $stale = false): SeasonFacts
     {
-        return new SeasonFacts(new SeasonCounts(1, 1, 1, 1, 1, 1, 1), $closingYear, $currentYear, $archive, false, 0, 0, []);
+        return new SeasonFacts(new SeasonCounts(1, 1, 1, 1, 1, 1, 1), $closingYear, $currentYear, $archive, $stale, 0, 0, []);
     }
 
     /** @param array<string, list<ChecklistItem>> $sections */

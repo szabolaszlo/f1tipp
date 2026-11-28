@@ -33,9 +33,11 @@ final class SeasonResetGuard
         if ($facts->closingYear !== null) {
             if (!$facts->archiveExists) {
                 $reasons[] = sprintf(
-                    'Hiányzik a „%d” archív Információ-bejegyzés. Amíg nincs meg, a nullázás tiltva.',
+                    'Hiányzik a(z) %d. év mentett összesítője. Admin → Karbantartás → Szezon-összesítők.',
                     $facts->closingYear
                 );
+            } elseif ($facts->archiveStale) {
+                $reasons[] = sprintf('A(z) %d. év mentett összesítője eltér az élő adatoktól. Generáld újra.', $facts->closingYear);
             }
 
             if ((int) $now->format('Y') <= $facts->closingYear) {

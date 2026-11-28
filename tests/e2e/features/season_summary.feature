@@ -104,7 +104,7 @@ Jellemző: Szezon-összesítők
   # --- Admin: Karbantartás → Szezon-összesítők (ROLE_SUPER_ADMIN)
 
   Forgatókönyv: A szuperadmin a menüből megnyitja: az élő év nincs mentve, generálható
-    Amennyiben a tavalyi szezon lezárult, az archív bejegyzés megvan
+    Amennyiben a tavalyi szezon lezárult, de nincs mentett összesítője
     És "E2E Superadmin" belép
     Ha megnyitja az admin eredmény listát
     És a Karbantartás menüben a Szezon-összesítőkre kattint
@@ -139,7 +139,7 @@ Jellemző: Szezon-összesítők
 
   # a gomb rejtése mellett a szerver is ellenőriz: az előnézet (érvényes tokennel) megnyitása óta törölt eredmény
   Forgatókönyv: Az előnézet megnyitása óta félbemaradt évadot a szerver nem menti el
-    Amennyiben a tavalyi szezon lezárult, az archív bejegyzés megvan
+    Amennyiben a tavalyi szezon lezárult, de nincs mentett összesítője
     És "E2E Superadmin" belép
     Ha megnyitja a Szezon-összesítők oldalt
     És az "Y" év összesítőjét előnézetben generálja
@@ -151,7 +151,7 @@ Jellemző: Szezon-összesítők
     És az adatbázis nem változott
 
   Forgatókönyv: Kész évad: az előnézet egyezik az élő fül összesítőjével, mentés után csak az összesítő látszik
-    Amennyiben a tavalyi szezon lezárult, az archív bejegyzés megvan
+    Amennyiben a tavalyi szezon lezárult, de nincs mentett összesítője
     És "E2E User1" belép
     Ha megnyitja az Eredmények oldalt
     És megjegyzi az "Y" év "main" sorait
@@ -171,7 +171,7 @@ Jellemző: Szezon-összesítők
     És nincs böngészőhiba
 
   Forgatókönyv: Mentés után módosult eredmény: eltér figyelmeztetés, újragenerálás után eltűnik
-    Amennyiben a tavalyi szezon lezárult, az archív bejegyzés megvan
+    Amennyiben a tavalyi szezon lezárult, de nincs mentett összesítője
     És a szuperadmin elmenti az élő év összesítőjét
     Ha az admin a "Futam" eredményét erre javítja: "TSU STR OCO HUL VER NOR LEC PIA HAM RUS"
     És "E2E Superadmin" belép
@@ -183,7 +183,7 @@ Jellemző: Szezon-összesítők
     És az "Y" év sorában nincs figyelmeztetés
 
   Forgatókönyv: Felülírás jelölőnégyzet nélkül a szerver elutasítja, a mentett adat nem változik
-    Amennyiben a tavalyi szezon lezárult, az archív bejegyzés megvan
+    Amennyiben a tavalyi szezon lezárult, de nincs mentett összesítője
     És a szuperadmin elmenti az élő év összesítőjét
     És megjegyzi az adatbázis állapotát
     Ha megnyitja a Szezon-összesítők oldalt
@@ -194,7 +194,7 @@ Jellemző: Szezon-összesítők
     És az adatbázis nem változott
 
   Forgatókönyv: Felülírással az új adat látszik az Eredmények oldalon
-    Amennyiben a tavalyi szezon lezárult, az archív bejegyzés megvan
+    Amennyiben a tavalyi szezon lezárult, de nincs mentett összesítője
     És a szuperadmin elmenti az élő év összesítőjét
     Ha az admin a "Futam" eredményét erre javítja: "TSU STR OCO HUL VER NOR LEC PIA HAM RUS"
     És "E2E Superadmin" belép
@@ -211,7 +211,7 @@ Jellemző: Szezon-összesítők
 
   # előtte a mentett év betöltve (a böngésző cache-elhetné): a törlés után azonnal az élő nézet jár
   Forgatókönyv: Az élő év törlése után a fül visszaáll az élő nézetre
-    Amennyiben a tavalyi szezon lezárult, az archív bejegyzés megvan
+    Amennyiben a tavalyi szezon lezárult, de nincs mentett összesítője
     És a szuperadmin elmenti az élő év összesítőjét
     Ha megnyitja az Eredmények oldalt
     Akkor az "Y" év összesítője látszik

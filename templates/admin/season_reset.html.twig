@@ -23,7 +23,7 @@
     {% set execute_url = ea_url().setRoute('season_reset_execute').generateUrl() %}
     {% set admin = 'App\\Controller\\Admin\\' %}
     {% set links = {
-        archive: {label: 'Információk', url: ea_url().unsetAll().setController(admin ~ 'InformationCrudController').setAction('new').generateUrl()},
+        archive: {label: 'Szezon-összesítők', url: ea_url().unsetAll().setRoute('season_summary').generateUrl()},
         stale_events: {label: 'Események', url: ea_url().unsetAll().setController(admin ~ 'EventCrudController').setAction('index').generateUrl()},
         championship_points: {label: 'Bajnoki pontok', url: ea_url().unsetAll().setController(admin ~ 'ChampionshipPointCrudController').setAction('index').generateUrl()},
         prize: {label: 'Nyeremény', url: ea_url().unsetAll().setController(admin ~ 'PrizeDrawCrudController').setAction('edit').setEntityId(constant('App\\Entity\\PrizeDraw::ID')).generateUrl()},
@@ -54,7 +54,7 @@
 
         <p id="season-reset-keeps">
             <strong>Megmarad:</strong> események, felhasználók, „bajnokság tagja” jelölés, pilóták, bajnoki pontok,
-            nyeremény, információk, beállítások, üzenőfal
+            nyeremény, információk, szezon-összesítők, beállítások, üzenőfal
         </p>
 
         {% if warnings is not empty %}
@@ -71,6 +71,9 @@
                     <li>{{ block }}</li>
                 {% endfor %}
             </ul>
+            {% if facts.closingYear is not null and (not facts.archiveExists or facts.archiveStale) %}
+                <p><a id="season-reset-summary-link" href="{{ links.archive.url }}">{{ links.archive.label }} →</a></p>
+            {% endif %}
         {% else %}
             {# a gomb a beküldéskor letiltódik: a dupla kattintás második POST-ja a már beváltott kóddal ellentmondó üzenetet adna #}
             <form method="post" action="{{ execute_url }}" class="d-flex align-items-center gap-3"

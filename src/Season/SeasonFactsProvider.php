@@ -2,6 +2,9 @@
 
 namespace App\Season;
 
+use App\Entity\SeasonSummary;
+use App\SeasonSummary\SeasonSummaryBuilder;
+use App\SeasonSummary\SeasonSummaryStatus;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -12,8 +15,11 @@ class SeasonFactsProvider
     /** a nullázás által írt táblák: mind InnoDB kell legyen, különben a tranzakció nem „minden vagy semmi” */
     public const RESET_TABLES = ['bet', 'bet_attribute', 'result', 'result_attribute', 'alternative_championship', 'trophy', 'user'];
 
-    public function __construct(private readonly EntityManagerInterface $em)
-    {
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly SeasonSummaryStatus $summaryStatus,
+        private readonly SeasonSummaryBuilder $summaryBuilder,
+    ) {
     }
 
     public function load(\DateTimeImmutable $now): SeasonFacts
@@ -22,13 +28,15 @@ class SeasonFactsProvider
         $nowParam = $now->format('Y-m-d H:i:s');
 
         ['closingYear' => $closingYear, 'currentYear' => $currentYear] = $this->years();
+        $saved = $closingYear === null ? null : $this->em->find(SeasonSummary::class, $closingYear);
 
         return new SeasonFacts(
             $this->counts(),
             $closingYear,
             $currentYear,
-            $closingYear !== null && $this->informationExists((string) $closingYear),
-            $closingYear !== null && $this->informationExists('alter-' . $closingYear),
+            $saved !== null,
+            // a lezárandó évhez (van eredménye) van élő adat: a mentett összesítő ezzel vethető össze
+            $saved !== null && $this->summaryStatus->isStale($saved, $this->summaryBuilder->build($closingYear)),
             (int) $connection->fetchOne(
                 'SELECT COUNT(*) FROM result r INNER JOIN `event` e ON e.id = r.event WHERE e.date_time > ?',
                 [$nowParam]
@@ -98,11 +106,6 @@ class SeasonFactsProvider
             (int) $row['alternatives'],
             (int) $row['users'],
         );
-    }
-
-    private function informationExists(string $slug): bool
-    {
-        return $this->em->getConnection()->fetchOne('SELECT 1 FROM information WHERE slug = ?', [$slug]) !== false;
     }
 
     private function nullableInt(mixed $value): ?int
