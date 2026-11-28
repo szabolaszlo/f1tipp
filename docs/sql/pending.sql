@@ -215,3 +215,17 @@ UPDATE `information` SET `content` = '<p><strong>Röviden:</strong> minden verse
 	<li>Ha a pontok és a kupák is egyeznek, a holtversenyben lévők összeadják az általuk elfoglalt helyek nyereményét, és egyenlően elosztják. Pl. ha az első 3 hely díjazott, és hárman holtversenyben elsők, a három díj összegét harmadolják, a következő tippelő (valójában 4.) már nem kap díjat.</li>
 </ul>'
 WHERE `id` = 23;
+
+-- ============================================================================
+-- 5. Szezon-összesítők (season_result branch, 2026-11-28)
+-- ============================================================================
+-- Évenként egy sor: az Eredmények oldal lezárt éveinek összesítője JSON-ban (App\SeasonSummary\SummarySchema, 1-es séma).
+-- Az élő évet az admin "Karbantartás → Szezon-összesítők" oldala generálja; a régi évek a 6. szakaszban jönnek.
+-- A `data` szándékosan LONGTEXT (nem JSON típus): a lokális MySQL 5.6-on nincs JSON oszloptípus.
+CREATE TABLE `season_summary` (
+  `year` smallint(5) unsigned NOT NULL,
+  `data` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `source` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `generated_at` datetime NOT NULL COMMENT '(DC2Type:datetime_immutable)',
+  PRIMARY KEY (`year`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
