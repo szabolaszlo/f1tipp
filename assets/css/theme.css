@@ -1729,3 +1729,41 @@ hr {
     background-color: var(--f1-select);
     border-color: var(--f1-select);
 }
+
+/* Szezon-összesítő kupatábla: a kupák darabonként egymás mellett (mint a Trófeák oldalon), sok kupánál tördelve */
+.f1-cuprow {
+    display: grid;
+    grid-template-columns: minmax(90px, 180px) minmax(0, 1fr) 48px;
+    align-items: center;
+    column-gap: 10px;
+    padding-left: 12px;
+    padding-right: 10px;
+}
+
+.f1-cuprow--head {
+    min-height: 26px;
+    padding-top: 4px;
+    font-size: 10px;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+    color: var(--f1-muted);
+}
+
+.f1-cuprow__cups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 4px 0;
+}
+
+.f1-cuprow__num {
+    width: auto;
+    text-align: right;
+}
+
+@media (max-width: 480px) {
+    .f1-cuprow {
+        grid-template-columns: minmax(70px, 110px) minmax(0, 1fr) 38px;
+        column-gap: 6px;
+    }
+}

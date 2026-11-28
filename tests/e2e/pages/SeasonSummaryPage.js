@@ -32,16 +32,24 @@ module.exports = {
         })), block);
     },
 
-    /** a kupatábla sorai: {név, kupák, pont} */
+    /**
+     * a kupatábla sorai: {név, kupák, pont}. A kupák a Trófeák oldalhoz hasonlóan darabonként egymás mellett
+     * ([data-trophy] képek, darabszám-jelvény nélkül): a darab = az azonos típusú képek száma.
+     */
     async trophyRows() {
-        return I.executeScript(() => Array.from(document.querySelectorAll('#season-summary [data-block="trophies"] .f1-row')).map(row => ({
-            név: row.querySelector('.f1-name').textContent.trim(),
-            kupák: Object.fromEntries(Array.from(row.querySelectorAll('.f1-trophy')).map(t => [
-                (t.className.match(/f1-trophy--(gold|silver|bronze)/) || [])[1],
-                Number((t.querySelector('b') || {textContent: '1'}).textContent.trim()),
-            ])),
-            pont: Number(row.querySelector('.f1-num--main').textContent.trim()),
-        })));
+        return I.executeScript(() => Array.from(document.querySelectorAll('#season-summary [data-block="trophies"] .f1-row')).map(row => {
+            const kupák = {};
+            row.querySelectorAll('[data-trophy]').forEach(img => {
+                const type = img.getAttribute('data-trophy');
+                kupák[type] = (kupák[type] || 0) + 1;
+            });
+            return {
+                név: row.querySelector('.f1-name').textContent.trim(),
+                kupák,
+                jelvény: row.querySelectorAll('.f1-trophy b').length,
+                pont: Number(row.querySelector('.f1-num--main').textContent.trim()),
+            };
+        }));
     },
 
     /** egy legjobbak-blokk sorai: [nevek, pont] */

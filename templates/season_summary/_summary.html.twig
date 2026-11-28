@@ -2,7 +2,8 @@
     Egy év összesítője (App\SeasonSummary\SummarySchema, 1-es séma): a mentett évek és az élő év közös megjelenítése.
     Változók: year, summary (array|null), unreadable (bool), archived (bool: mentett év).
     Blokkok sorrendje: main → alternative → trophies → legjobbak (qualify, race, weekend); a hiányzó blokk nem jelenik meg.
-    A VB-tábla stílusa (f1-vb-table, trophy.icon), kockás zászló és online pötty nélkül.
+    A pontversenyek a VB-tábla stílusában (f1-vb-table, trophy.icon darabszámmal), kockás zászló és online pötty nélkül;
+    a kupatábla a Trófeák oldalhoz hasonlóan darabonként egymás mellé rakott kupákkal (f1-cuptable).
 #}
 {% import 'macro/trophy.html.twig' as trophy %}
 {% set types = ['gold', 'silver', 'bronze'] %}
@@ -66,38 +67,35 @@
                     <span class="f1-board__tag">{{ year }}</span>
                     <span class="f1-board__title">{{ 'season_summary_trophies'|trans }}</span>
                 </div>
-                <div class="f1-vb-table">
-                    <div class="f1-vb f1-vb--head">
-                        <span></span>
+                {# a kupák darabonként egymás mellett, mint a Trófeák oldalon (sok kupánál tördelve) #}
+                <div class="f1-cuptable">
+                    <div class="f1-cuprow f1-cuprow--head">
                         <span>{{ 'trophies_name'|trans }}</span>
-                        <span></span>
-                        <span class="f1-vb__cups">{{ 'trophies_trophies'|trans }}</span>
-                        <span class="f1-vb__num"></span>
-                        <span class="f1-vb__num">{{ 'result_point'|trans }}</span>
+                        <span>{{ 'trophies_trophies'|trans }}</span>
+                        <span class="f1-cuprow__num">{{ 'result_point'|trans }}</span>
                     </div>
                     {% for row in summary.trophies.rows %}
-                        <div class="f1-row f1-vb">
-                            <div class="f1-pos"></div>
-                            <div class="f1-vb__who"><span class="f1-name">{{ row.name }}</span></div>
-                            <div class="f1-vb__mark"></div>
-                            <span class="f1-trophies f1-vb__cups">
+                        <div class="f1-row f1-cuprow">
+                            <span class="f1-name">{{ row.name }}</span>
+                            <span class="f1-cuprow__cups">
                                 {% for type in types %}
                                     {% if (row[type] ?? 0) > 0 %}
-                                        {{ trophy.icon(type, row[type], ('trophy_type_' ~ type)|trans) }}
-                                    {% else %}
-                                        <span class="f1-trophy-slot"></span>
+                                        {% for i in 1..row[type] %}
+                                            <img data-trophy="{{ type }}" src="{{ asset('build/images/trophy/trophy_' ~ type ~ '.svg') }}"
+                                                 alt="" title="{{ ('trophy_type_' ~ type)|trans }}" height="18">
+                                        {% endfor %}
                                     {% endif %}
                                 {% endfor %}
                             </span>
-                            <span class="f1-num f1-num--dim f1-vb__num"></span>
-                            <span class="f1-num f1-num--main f1-vb__num">{{ row.points }}</span>
+                            <span class="f1-num f1-num--main f1-cuprow__num">{{ row.points }}</span>
                         </div>
                     {% endfor %}
                 </div>
                 <div class="f1-board__note f1-legend-list">
                     <p>
                         {% for type, value in summary.trophies.values %}
-                            {{ trophy.icon(type, null, ('trophy_type_' ~ type)|trans) }} = {{ value }}
+                            <img src="{{ asset('build/images/trophy/trophy_' ~ type ~ '.svg') }}" alt="{{ ('trophy_type_' ~ type)|trans }}"
+                                 title="{{ ('trophy_type_' ~ type)|trans }}" height="18"> = {{ value }}
                         {% endfor %}
                     </p>
                 </div>

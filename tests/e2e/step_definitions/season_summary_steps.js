@@ -69,7 +69,8 @@ Then('a/az {string} blokk sorai, sorrendtől függetlenül:', async (block, tabl
 });
 
 Then('az összesítő kupatáblája:', async table => {
-    const expected = rowsOf(table).map(r => ({név: r['név'], kupák: trophyCounts(r['kupák']), pont: Number(r['pont'])}));
+    // a kupák darabonként kirakva (mint a Trófeák oldalon), darabszám-jelvény nélkül
+    const expected = rowsOf(table).map(r => ({név: r['név'], kupák: trophyCounts(r['kupák']), jelvény: 0, pont: Number(r['pont'])}));
     assert.deepStrictEqual(await seasonSummaryPage.trophyRows(), expected);
 });
 
