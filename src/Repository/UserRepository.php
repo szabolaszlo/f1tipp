@@ -32,6 +32,9 @@ class UserRepository extends ServiceEntityRepository
             ->setCacheable(true)
             ->where('user.isAlterChamps = 1')
             ->orderBy('user.alternativePointSummary', 'DESC')
+            // holtversenyben determinisztikus sorrend (a Kupák oldal és a szezon-összesítő bemenete)
+            ->addOrderBy('user.name', 'ASC')
+            ->addOrderBy('user.id', 'ASC')
             ->getQuery()
             ->getResult();
     }

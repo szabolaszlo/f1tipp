@@ -1,7 +1,8 @@
 <template>
   <div>
-    <div style="text-align: center; padding: 15px;">
-      <button v-for="year in years" :key="year" class="btn btn-new" role="button" style="margin: 5px;" @click="yearChosen(year)">
+    <div class="f1-season-tabs" style="text-align: center; padding: 15px;">
+      <button v-for="year in years" :key="year" class="btn btn-new" :class="{active: year === selectedYear}"
+              :aria-pressed="year === selectedYear ? 'true' : 'false'" style="margin: 5px;" @click="yearChosen(year)">
         {{ year }}
       </button>
     </div>
@@ -42,7 +43,7 @@ export default {
       errorMessage: null,
       renderedModule: null,
       requestId: 0,
-      currentYear: new Date().getFullYear(),
+      selectedYear: null,
       years: [],
       colorTheme: colorTheme
     }
@@ -52,28 +53,33 @@ export default {
     gtag('event', 'page_view')
   },
   created() {
-    let year = 2014
-    do {
-      this.years.push(year)
-      year++
-    } while (year <= this.currentYear)
-  },
-  mounted() {
-    this.yearChosen(this.currentYear)
+    // az évfülek a szerverről jönnek (mentett összesítők + az élő szezon), nem a böngésző órájából:
+    // januárban az új év még nem szezon, a tavalyi pedig még élő
+    axios
+        .get('/api/seasons')
+        .then(response => {
+          this.years = response.data.years
+          if (response.data.selected !== null) {
+            this.yearChosen(response.data.selected)
+          } else {
+            this.loading = false
+          }
+        })
+        .catch(error => {
+          this.loading = false
+          this.errorMessage = error.message
+        })
   },
   methods: {
     yearChosen(year) {
+      this.selectedYear = year
       this.loading = true
       // egy korábbi hiba ne ragadjon be: a következő évválasztás újra próbálkozhasson
       this.errorMessage = null
       // gyors kattintgatásnál csak az utoljára választott év válasza jelenhet meg
       const requestId = ++this.requestId
-      let url =
-          year === this.currentYear
-              ? '/module/results'
-              : '/information_content/' + year
       axios
-          .get(url)
+          .get('/module/season/' + year)
           .then(response => {
             if (requestId !== this.requestId) {
               return;

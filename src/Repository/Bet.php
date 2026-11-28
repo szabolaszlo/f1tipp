@@ -85,7 +85,9 @@ class Bet extends EntityRepository
     }
 
     /**
-     * @return mixed
+     * A legjobb futamtippek (csak az alternatív bajnokság tagjai), legfeljebb 3 pontszám.
+     *
+     * @return array<int, list<string>> pontszám => a holtversenyben lévő nevek, pont szerint csökkenő
      */
     public function getTopRaceBets()
     {
@@ -102,6 +104,10 @@ class Bet extends EntityRepository
             ->innerJoin(\App\Entity\User::class, 'user', Join::WITH, 'topRaceBet.user_id = user.id AND user.isAlterChamps = 1')
             ->where('topRaceBet.pointSummary > 0')
             ->orderBy('topRaceBet.pointSummary', 'DESC')
+            // holtversenyben determinisztikus sorrend (név, majd id): a mentett szezon-összesítő ezzel vethető össze
+            ->addOrderBy('user.name', 'ASC')
+            ->addOrderBy('user.id', 'ASC')
+            ->addOrderBy('topRaceBet.id', 'ASC')
             ->getQuery()
             ->getResult();
 
@@ -117,10 +123,6 @@ class Bet extends EntityRepository
             $pointsGroups[$points][] = $user->getUser()->getName();
         }
 
-        foreach ($pointsGroups as $points => $users) {
-            $pointsGroups[$points] = implode(', ', $users);
-        }
-
         $pointsGroups = array_slice($pointsGroups, 0, 3, true);
 
         $resultCache->save($cacheKey, $pointsGroups);
@@ -129,7 +131,9 @@ class Bet extends EntityRepository
     }
 
     /**
-     * @return mixed
+     * A legjobb időmérő-tippek (csak az alternatív bajnokság tagjai), legfeljebb 3 pontszám.
+     *
+     * @return array<int, list<string>> pontszám => a holtversenyben lévő nevek, pont szerint csökkenő
      */
     public function getTopQualifyBets()
     {
@@ -146,6 +150,10 @@ class Bet extends EntityRepository
             ->innerJoin(\App\Entity\User::class, 'user', Join::WITH, 'topQualifyBet.user_id = user.id AND user.isAlterChamps = 1')
             ->where('topQualifyBet.pointSummary > 0')
             ->orderBy('topQualifyBet.pointSummary', 'DESC')
+            // holtversenyben determinisztikus sorrend (név, majd id): a mentett szezon-összesítő ezzel vethető össze
+            ->addOrderBy('user.name', 'ASC')
+            ->addOrderBy('user.id', 'ASC')
+            ->addOrderBy('topQualifyBet.id', 'ASC')
             ->getQuery()
             ->getResult();
 
@@ -159,10 +167,6 @@ class Bet extends EntityRepository
             }
 
             $pointsGroups[$points][] = $user->getUser()->getName();
-        }
-
-        foreach ($pointsGroups as $points => $users) {
-            $pointsGroups[$points] = implode(', ', $users);
         }
 
         $pointsGroups = array_slice($pointsGroups, 0, 3, true);

@@ -13,6 +13,8 @@ exports.config = {
             './step_definitions/standings_steps.js',
             './step_definitions/admin_steps.js',
             './step_definitions/pages_steps.js',
+            './step_definitions/season_reset_steps.js',
+            './step_definitions/season_summary_steps.js',
             './step_definitions/feed_steps.js',
         ],
     },
@@ -44,6 +46,9 @@ exports.config = {
         trophiesPage: './pages/TrophiesPage.js',
         resultsPage: './pages/ResultsPage.js',
         adminPage: './pages/AdminPage.js',
+        seasonResetPage: './pages/SeasonResetPage.js',
+        seasonSummaryPage: './pages/SeasonSummaryPage.js',
+        adminSeasonSummaryPage: './pages/AdminSeasonSummaryPage.js',
     },
     plugins: {
         screenshotOnFail: {enabled: true},

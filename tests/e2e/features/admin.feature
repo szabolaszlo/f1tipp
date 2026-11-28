@@ -101,21 +101,14 @@ Jellemző: Admin menüpontok
     Akkor nem látszik az üzenőfalon: "Moderált üzenet"
 
   # az Eredmények oldal korábbi évei az információ slug-ja alapján töltődnek (/information_content/{év})
-  Forgatókönyv: Szerkesztett szabályok és egy új, korábbi szezon oldal
+  Forgatókönyv: Szerkesztett szabályok
     Amennyiben nyitott hétvége van
     Ha a szuperadmin megnyitja az adminban a szabályok oldalt
     És a tartalmát átírja erre: "<p>Módosított E2E szabályok</p>"
     És elmenti
-    És a szuperadmin felvesz egy új információs oldalt:
-      | cím      | 2015-ös szezon                         |
-      | slug     | 2015                                   |
-      | tartalom | <p>E2E archív eredmények 2015</p>      |
     És "E2E User1" belép
     És megnyitja a Szabályok oldalt
     Akkor az oldalon látszik: "Módosított E2E szabályok"
-    Ha megnyitja az Eredmények oldalt
-    És az Eredmények oldalon a "2015" évre kattint
-    Akkor az oldalon látszik: "E2E archív eredmények 2015"
 
   Forgatókönyv: A beállított analitika azonosító bekerül az oldalba
     Amennyiben nyitott hétvége van

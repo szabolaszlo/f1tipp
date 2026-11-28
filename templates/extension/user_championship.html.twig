@@ -64,9 +64,9 @@
     {% for key, record in records %}
         {% if record is not empty %}
             <div class="f1-board__subhead">{{ (id ~ '_best_of_' ~ key)|trans }}</div>
-            {% for point, name in record %}
+            {% for point, names in record %}
                 <div class="f1-row f1-row--compact">
-                    <div class="f1-name f1-name--plain">{{ name }}</div>
+                    <div class="f1-name f1-name--plain">{{ names|join(', ') }}</div>
                     <div class="f1-nums"><span class="f1-num f1-num--main">{{ point }}</span></div>
                 </div>
             {% endfor %}

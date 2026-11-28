@@ -2,11 +2,11 @@
 
 namespace App\Controller\Module;
 
+use App\SeasonSummary\TrophyStandings;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Routing\Attribute\Route;
-use App\Entity\User;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
 
 class SeasonTrophiesController extends AbstractController
 {
@@ -14,55 +14,27 @@ class SeasonTrophiesController extends AbstractController
     {
     }
 
-    /**
-     * @var array
-     */
-    protected $trophyAttributes = array(
-        'gold' => 25,
-        'silver' => 18,
-        'bronze' => 15
-    );
-
-    /**
-     * @return string|Response
-     */
     #[Route(path: '/module/season-trophies', name: 'trophies', methods: ['GET'])]
-    public function indexAction()
+    public function indexAction(): Response
     {
         $users = $this->doctrine
             ->getRepository(\App\Entity\User::class)
             ->getAlternativeChampionshipUsers();
 
-        $userTrophies = array();
-
-        /** @var User $user */
-        foreach ($users as $user) {
-            $userTrophies[$user->getName()] = $user->getPodiumTrophies();
-        }
-
-        $sortMap = array();
-
-        foreach ($userTrophies as $user => $userTrophy) {
-            $point = 0;
-            foreach ($this->trophyAttributes as $type => $trophyPoint) {
-                if (isset($userTrophy[$type]) && is_array($userTrophy[$type])) {
-                    $point += count($userTrophy[$type]) * $trophyPoint;
-                }
+        // a sablon szerkezete: név => {gold, silver, bronze: darabszámnyi elem vagy null, point}
+        $userTrophies = [];
+        foreach (TrophyStandings::rows($users) as $row) {
+            foreach (array_keys(TrophyStandings::VALUES) as $type) {
+                $userTrophies[$row['name']][$type] = $row[$type] > 0 ? array_fill(0, $row[$type], true) : null;
             }
-
-            $sortMap[$user] = $point;
-            $userTrophies[$user]['point'] = $point;
-        }
-
-        if (!empty(array_filter($sortMap))) {
-            array_multisort($sortMap, SORT_DESC, $userTrophies, SORT_DESC);
+            $userTrophies[$row['name']]['point'] = $row['points'];
         }
 
         return $this->render('controller/module/season_trophies.html.twig',
             [
                 'user_trophies' => $userTrophies,
-                'trophy_attributes' => $this->trophyAttributes,
-                'id'=> 'trophies'
+                'trophy_attributes' => TrophyStandings::VALUES,
+                'id' => 'trophies'
             ]
         );
     }

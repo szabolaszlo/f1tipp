@@ -61,11 +61,6 @@ Then('az Eredmények oldal nagydíjai:', async table => {
     assert.deepStrictEqual(await resultsPage.weekendTitles(), rowsOf(table).map(r => `${r['nagydíj']}. nagydíj ${r['név']}`));
 });
 
-When('az Eredmények oldalon a/az {string} évre kattint', year => {
-    I.waitForElement(locate('#main-component button').withText(year));
-    I.click(locate('#main-component button').withText(year));
-});
-
 // --- oldalsáv
 
 // oszlopok: név, és tetszőlegesen pont | lemaradás | kupa ("arany", több is vesszővel) | kupák ("1 arany, 2 ezüst")

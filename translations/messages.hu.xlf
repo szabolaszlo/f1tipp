@@ -137,8 +137,11 @@
       <trans-unit id="admin_setting"><source>admin_setting</source><target>Beállítások</target></trans-unit>
       <trans-unit id="admin_maintenance_recalculete_points"><source>admin_maintenance_recalculate_points</source><target>Pontok Újraszámolása</target></trans-unit>
       <trans-unit id="admin_maintenance_recalculete_points_success"><source>admin_maintenance_recalculete_points_success</source><target>Sikeresen újraszámolva a pontok</target></trans-unit>
-      <trans-unit id="admin_maintenance_reset_season"><source>admin_maintenance_reset_season</source><target>Évad Reset</target></trans-unit>
-      <trans-unit id="admin_maintenance_reset_season_success"><source>admin_maintenance_reset_season_success</source><target>Sikeresen nullázva az évad!</target></trans-unit>
+      <trans-unit id="admin_maintenance_season_reset"><source>admin_maintenance_season_reset</source><target>Szezonváltás</target></trans-unit>
+      <trans-unit id="admin_season_reset_flash_bad_code"><source>admin_season_reset_flash_bad_code</source><target>Hibás vagy lejárt megerősítő kód, semmi nem törlődött.</target></trans-unit>
+      <trans-unit id="admin_season_reset_flash_bad_csrf"><source>admin_season_reset_flash_bad_csrf</source><target>Érvénytelen kérés, semmi nem törlődött.</target></trans-unit>
+      <trans-unit id="admin_season_reset_flash_blocked"><source>admin_season_reset_flash_blocked</source><target>A nullázás most nem engedélyezett, semmi nem törlődött.</target></trans-unit>
+      <trans-unit id="admin_season_reset_flash_success"><source>admin_season_reset_flash_success</source><target>Szezon nullázva: %bets% tipp, %results% eredmény, %trophies% kupa, %alternatives% alternatív pont-sor törölve, %users% felhasználó pontjai nullázva.</target></trans-unit>
       <trans-unit id="admin_maintenance_clear_cache_success"><source>admin_maintenance_clear_cache_success</source><target>Sikeres cache törlés</target></trans-unit>
       <trans-unit id="admin_maintenance_cache_clear"><source>admin_maintenance_cache_clear</source><target>Cache Törlés</target></trans-unit>
       <trans-unit id="admin_menu_users"><source>admin_menu_users</source><target>Felhasználók</target></trans-unit>
@@ -212,6 +215,21 @@
       <trans-unit id="flash_championship_points_recalculated"><source>flash_championship_points_recalculated</source><target>%count% kiszámolt hétvége bajnoki pontjai újraszámolva</target></trans-unit>
       <trans-unit id="flash_re_calculate"><source>flash_re_calculate</source><target>Eredmények újraszámolva</target></trans-unit>
       <trans-unit id="flash_cache_clear"><source>flash_cache_clear</source><target>Esemény Cachek törölve</target></trans-unit>
+      <trans-unit id="season_summary_title"><source>season_summary_title</source><target>Szezon-összesítő</target></trans-unit>
+      <trans-unit id="season_summary_main"><source>season_summary_main</source><target>Egyéni pontverseny</target></trans-unit>
+      <trans-unit id="season_summary_alternative"><source>season_summary_alternative</source><target>Alternatív pontverseny</target></trans-unit>
+      <trans-unit id="season_summary_trophies"><source>season_summary_trophies</source><target>Kupák</target></trans-unit>
+      <trans-unit id="season_summary_best_of"><source>season_summary_best_of</source><target>Legjobbak</target></trans-unit>
+      <trans-unit id="season_summary_best_of_qualify"><source>season_summary_best_of_qualify</source><target>Időmérők Legjobbjai</target></trans-unit>
+      <trans-unit id="season_summary_best_of_race"><source>season_summary_best_of_race</source><target>Futamok Legjobbjai</target></trans-unit>
+      <trans-unit id="season_summary_best_of_weekend"><source>season_summary_best_of_weekend</source><target>Hétvégék Legjobbjai</target></trans-unit>
+      <trans-unit id="season_summary_unreadable"><source>season_summary_unreadable</source><target>Az év összesítője nem olvasható.</target></trans-unit>
+      <trans-unit id="admin_maintenance_season_summary"><source>admin_maintenance_season_summary</source><target>Szezon-összesítők</target></trans-unit>
+      <trans-unit id="admin_season_summary_flash_saved"><source>admin_season_summary_flash_saved</source><target>A(z) %year%. év összesítője elmentve.</target></trans-unit>
+      <trans-unit id="admin_season_summary_flash_deleted"><source>admin_season_summary_flash_deleted</source><target>A(z) %year%. év összesítője törölve.</target></trans-unit>
+      <trans-unit id="admin_season_summary_flash_bad_request"><source>admin_season_summary_flash_bad_request</source><target>Érvénytelen kérés, semmi nem változott.</target></trans-unit>
+      <trans-unit id="admin_season_summary_flash_not_finished"><source>admin_season_summary_flash_not_finished</source><target>Az évad még nem kész, nem generálható.</target></trans-unit>
+      <trans-unit id="admin_season_summary_flash_overwrite_needed"><source>admin_season_summary_flash_overwrite_needed</source><target>Már van mentett összesítő. A felülíráshoz jelöld be: „Felülírom a meglévőt”.</target></trans-unit>
   </body>
     </file>
 </xliff>

@@ -1,0 +1,7 @@
+{# /module/season/{év}: az év összesítője; az élő évben (live) alatta a hétvégi táblák (a /module/results tartalma) #}
+{% if summary is defined %}
+    {% include 'season_summary/_summary.html.twig' %}
+{% endif %}
+{% if live is defined and live %}
+    {% include 'controller/module/results.html.twig' %}
+{% endif %}

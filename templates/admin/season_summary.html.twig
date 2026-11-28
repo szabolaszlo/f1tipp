@@ -1,0 +1,63 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{#
+ Karbantartás → Szezon-összesítők: évenként egy sor (a mentett évek és az élő év, csökkenő sorrendben).
+ DOM az e2e-nek: tr[data-year], [data-status], [data-warning], [data-action="generate|delete"].
+#}
+{% block content_title %}{{ 'admin_maintenance_season_summary'|trans }}{% endblock %}
+
+{% block main %}
+    <p class="text-muted">
+        Az Eredmények oldal minden éve a mentett összesítőből jelenik meg. Az élő szezont a végén, ha minden eseménynek
+        van eredménye, innen kell elmenteni; a szezon nullázása csak ezután engedélyezett.
+    </p>
+
+    <table id="season-summaries" class="table datagrid">
+        <thead>
+        <tr>
+            <th>Év</th>
+            <th>Állapot</th>
+            <th></th>
+            <th>Műveletek</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for row in rows %}
+            <tr data-year="{{ row.year }}">
+                <td><strong>{{ row.year }}</strong></td>
+                <td data-status>
+                    {% if row.saved is null %}
+                        nincs mentve (élő szezon)
+                    {% else %}
+                        mentve · {{ row.saved.source == 'live' ? 'élő adatokból' : 'régi bejegyzésből' }} · {{ row.saved.generatedAt|date('Y-m-d H:i') }}
+                    {% endif %}
+                </td>
+                <td>
+                    {% if row.stale %}
+                        <span class="text-danger" aria-hidden="true">⚠</span>
+                        <span data-warning class="text-danger">Eltér az élő adatoktól, generáld újra</span>
+                    {% elseif row.live and row.missing > 0 %}
+                        <span data-warning class="text-warning">Az évad még nem kész: {{ row.missing }} eseménynek nincs eredménye</span>
+                    {% endif %}
+                </td>
+                <td class="d-flex gap-2">
+                    {% if row.can_generate %}
+                        <a data-action="generate" class="btn btn-sm btn-primary" href="{{ path('season_summary_preview', {year: row.year}) }}">
+                            {{- row.saved is null ? 'Generálás az élő adatokból' : 'Újragenerálás' -}}
+                        </a>
+                    {% endif %}
+                    {% if row.saved is not null %}
+                        <form method="post" action="{{ path('season_summary_delete', {year: row.year}) }}"
+                              onsubmit="return confirm('Biztosan törlöd a(z) {{ row.year }}. év összesítőjét?')">
+                            <input type="hidden" name="_token" value="{{ csrf_token('season_summary_delete') }}">
+                            <button type="submit" data-action="delete" class="btn btn-sm btn-outline-danger">Törlés</button>
+                        </form>
+                    {% endif %}
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="4" class="text-muted">Nincs mentett összesítő, és élő szezon sincs.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}
