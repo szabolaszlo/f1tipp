@@ -25,7 +25,6 @@ use App\Entity\User;
 use App\LiveUpdate\LiveRevisionListener;
 use App\LiveUpdate\LiveRevisions;
 use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Event\PostFlushEventArgs;
@@ -170,9 +169,10 @@ class LiveRevisionListenerTest extends TestCase
 
     /**
      * A flush után a kérés még cache-eket ürít (EasyAdminSubscriber: ResultCache-kulcsok, 2LC, FileCache). Egy ebbe
-     * a résbe eső lekérdezés az elavult tartalmat töltené be az új revízióval: ezért a kérés végén újra nő.
+     * a résbe eső lekérdezés az elavult tartalmat töltené be az új revízióval: ezért a kérés végén mindig újra nő
+     * (külső tranzakciótól függetlenül), de csak egyszer.
      */
-    public function testWithoutOuterTransactionBumpsAgainOnTerminate(): void
+    public function testTerminateBumpsTheFlushedGroupsAgainOnce(): void
     {
         $this->flush($this->entityManager(insertions: [new Bet()]));
         $this->now = 3000;
@@ -182,6 +182,11 @@ class LiveRevisionListenerTest extends TestCase
         $after = $this->revisions->all();
         $this->assertSame(3000, $after['bets']);
         $this->assertSame(1000, $after['results']);
+
+        // a gyűjtött csoportok a terminate után kiürülnek: egy újabb terminate már nem növel
+        $this->now = 4000;
+        $this->listener->onTerminate();
+        $this->assertSame(3000, $this->revisions->all()['bets']);
     }
 
     public function testTerminateWithoutFlushBumpsNothing(): void
@@ -192,24 +197,6 @@ class LiveRevisionListenerTest extends TestCase
         $this->listener->onTerminate();
 
         $this->assertSame($before, $this->revisions->all());
-    }
-
-    public function testInsideOuterTransactionBumpsAgainOnTerminate(): void
-    {
-        $em = $this->entityManager(insertions: [new Bet()], transactionActive: true);
-
-        $this->flush($em);
-        $this->assertSame(2000, $this->revisions->all()['bets']);
-
-        $this->now = 3000;
-        $this->listener->onTerminate();
-        $after = $this->revisions->all();
-        $this->assertSame(3000, $after['bets']);
-        $this->assertSame(1000, $after['results']);
-
-        $this->now = 4000;
-        $this->listener->onTerminate();
-        $this->assertSame(3000, $this->revisions->all()['bets']);
     }
 
     private function collectionOwnedBy(object $owner): PersistentCollection
@@ -237,7 +224,6 @@ class LiveRevisionListenerTest extends TestCase
         array $deletions = [],
         array $collectionUpdates = [],
         array $collectionDeletions = [],
-        bool $transactionActive = false,
     ): EntityManagerInterface {
         $uow = $this->createMock(UnitOfWork::class);
         $uow->method('getScheduledEntityInsertions')->willReturn($insertions);
@@ -246,12 +232,8 @@ class LiveRevisionListenerTest extends TestCase
         $uow->method('getScheduledCollectionUpdates')->willReturn($collectionUpdates);
         $uow->method('getScheduledCollectionDeletions')->willReturn($collectionDeletions);
 
-        $connection = $this->createMock(Connection::class);
-        $connection->method('isTransactionActive')->willReturn($transactionActive);
-
         $em = $this->createMock(EntityManagerInterface::class);
         $em->method('getUnitOfWork')->willReturn($uow);
-        $em->method('getConnection')->willReturn($connection);
 
         return $em;
     }

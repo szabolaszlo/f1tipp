@@ -162,7 +162,9 @@ Schema changes: every hand-written prod schema change not yet run on prod is col
   - Discipline: a write that bypasses Doctrine (DBAL, raw SQL, DQL update/delete) must end with `FileCache::clearAll()` (or `AppCacheFlusher`), or open pages miss it. The Caching rule already demands this.
   - Neither `FileCache::clearAll()` nor `ResultCache::deleteAll()` empties the pool; deleting `var/cache/<env>` does (deploy, admin "Cache ürítése"): the missing revisions are recreated on the next poll and every open page reloads once.
   - The server renders each module's starting `data-module-count` with `liveUpdateCount()` (the revision sum), before the module's content. Never render `-1`: a change between page load and the first poll would be lost (the 2026-11-29 Chrome bug).
+    - "Before" means before the content's data is loaded: the message wall loads its messages in PHP before rendering, so `MessageWallRuntimeExtension` reads the revision first and passes it to the template as `liveCount`.
   - The new count is stored only after a successful reload, so a failed one is retried on the next poll.
+    - After the n-th failure in a row the module skips 2^(n-1) - 1 polls (at most 7) and stops fading (`data-module-failures`, `data-module-skip`), so a lasting 5xx or the message wall's 401 after logout doesn't flash every 3 s.
   - Every poller runs on `visibleInterval`: nothing runs on hidden tabs, and the poll fires at once when the tab becomes visible again.
   - `/get_online_user` (every 20 s) doubles as the online heartbeat. It pauses on hidden tabs by decision (2026-11-29): a user whose tab is in the background counts as offline.
   - e2e: `@live`. Headless Chromium never hides a tab, so the steps emulate `visibilityState`. Design: `docs/superpowers/specs/2026-11-29-live-update-revisions-design.md`

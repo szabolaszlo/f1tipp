@@ -4,7 +4,7 @@
 
 **Goal:** Az élő frissítés darabszámok helyett csoportonkénti revíziókat figyeljen, így a módosításokat is észrevegye (pl. eredményjavítás). A 3 s-os lekérdezés ne futtasson SQL-t.
 
-**Architecture:** Négy revízió (`bets`, `results`, `trophies`, `messages`) egy saját fájlrendszer-cache poolban (`LiveRevisions`). Egy Doctrine-figyelő a flush után növeli az érintett csoportokat. Nyitott külső tranzakció esetén a kérés vagy parancs végén még egyszer. A `FileCache::clearAll()` minden csoportot növel. A `/module/entity_counts` és a `liveUpdateCount()` Twig függvény a revíziókat adja. A JS nem változik.
+**Architecture:** Négy revízió (`bets`, `results`, `trophies`, `messages`) egy saját fájlrendszer-cache poolban (`LiveRevisions`). Egy Doctrine-figyelő a flush után növeli az érintett csoportokat, és a kérés vagy parancs végén mindig még egyszer. A `FileCache::clearAll()` minden csoportot növel. A `/module/entity_counts` és a `liveUpdateCount()` Twig függvény a revíziókat adja. A JS nem változik.
 
 **Tech Stack:** Symfony 6.4, Doctrine ORM 2.20 (doctrine-bundle ^2.5), PHPUnit, CodeceptJS + Playwright (magyar Gherkin).
 
@@ -30,7 +30,7 @@
 
 ## Review Focus
 
-1. **Commit előtti növelés:** külső tranzakción belüli flush (pl. `wrapInTransaction`) után a lap a régi tartalmat töltheti be az új revízióval. Elvárás: a terminate-kor újra nő. Tesztje a Task 2-ben.
+1. **Commit előtti növelés:** külső tranzakción belüli flush (pl. `wrapInTransaction`) után a lap a régi tartalmat töltheti be az új revízióval. Elvárás: a terminate-kor újra nő. A terminate-kori növelés feltétel nélküli, mert a flush utáni cache-ürítések résére is kell (lásd a végén). Tesztje a Task 2-ben.
 2. **Hiányzó revízió (deploy, `var/cache/prod` törlés):** minden látható modul pontosan egyszer töltődjön újra, utána nyugalom. Ne legyen végtelen újratöltés (pl. ha a hiányzó értéket nem mentjük el). Tesztje: Task 1 unit és Task 4 e2e 7.
 3. **Olyan írás, ami nem kéne, hogy frissítsen:** login, online heartbeat (`FileCache::save`), egy új tipp. Ezek nem tölthetik újra a VB-t, a Kupákat és az üzenőfalat. Tesztje: Task 4 e2e 6. Ha elbukik, derítsd ki, melyik entitás flushol, és ne lazítsd a tesztet.
 4. **Az Event alosztályai** (Qualify, Race, SprintQualify) és a kollekció-változások (pl. Bet → BetAttribute) is a megfelelő csoportot növelik. Tesztje a Task 2-ben.
@@ -87,7 +87,7 @@
   - Regisztráció: `#[AsDoctrineListener(event: Events::onFlush)]` és `#[AsDoctrineListener(event: Events::postFlush)]`. Emellett `EventSubscriberInterface` a `KernelEvents::TERMINATE` és a `ConsoleEvents::TERMINATE` eseményre.
   - `public static function groupsFor(object $entity): list<string>`, a Global Constraints leképezése szerint.
   - `onFlush(OnFlushEventArgs $args): void`: a UnitOfWork beszúrás-, módosítás- és törlés-ütemezéséből, valamint a kollekció-frissítések és -törlések tulajdonosaiból gyűjti a csoportokat.
-  - `postFlush(PostFlushEventArgs $args): void`: növeli a gyűjtött csoportokat. Ha `$em->getConnection()->isTransactionActive()`, a csoportokat a terminate-re is félreteszi.
+  - `postFlush(PostFlushEventArgs $args): void`: növeli a gyűjtött csoportokat, és a terminate-re is félreteszi őket (mindig).
   - `onTerminate(): void`: a félretett csoportokat még egyszer növeli, majd üríti a listát.
 
 - [ ] **Step 1: Write the failing tests.**
@@ -95,7 +95,7 @@
   - `testPostFlushBumpsCollectedGroupsOnce`: mockolt `EntityManagerInterface` és `UnitOfWork` (beszúrás: Bet, módosítás: Result). Utána a `bets` és a `results` nőtt, a `trophies` nem. Valódi `LiveRevisions` `ArrayAdapter`-rel és léptethető órával.
   - `testCollectionOwnerCounts`: egy kollekció-frissítés, amelynek tulajdonosa Bet → `bets` nő.
   - `testEmptyFlushBumpsNothing`.
-  - `testInsideOuterTransactionBumpsAgainOnTerminate`: `isTransactionActive()` = true → postFlush után nő, `onTerminate()` után újra nő. Egy második `onTerminate()` már nem növel.
+  - `testTerminateBumpsTheFlushedGroupsAgainOnce`: postFlush után nő, `onTerminate()` után újra nő (tranzakciótól függetlenül). Egy második `onTerminate()` már nem növel.
 - [ ] **Step 2: Run** `... php bin/phpunit tests/Unit/LiveUpdate/LiveRevisionListenerTest.php`. Expected: FAIL.
 - [ ] **Step 3: Implement** a fenti felülettel.
 - [ ] **Step 4: Run.** Expected: PASS. Ellenőrizd a regisztrációt is: `... php bin/console debug:event-dispatcher kernel.terminate` listázza a figyelőt. A Doctrine-figyelőt a `debug:container --tag=doctrine.event_listener` mutatja.
@@ -168,3 +168,9 @@
 - [ ] **Step 2: Run** a teljes phpunitot és a teljes e2e-t (`npm run e2e`, kb. 20 perc, háttérben, egyszerre csak egy fusson). Expected: phpunit OK, e2e minden zöld (eddig 174 + 7 új).
 - [ ] **Step 3: Commit és push** a masterre (a user engedélyezte). Egy commit, angol üzenettel, a `Co-Authored-By` sorral. `git push origin master`.
 - [ ] **Step 4: Deploy csomag** a CLAUDE.md „Deploy” szakasza szerint (archive → composer `--no-dev` → `assets:install` → `encore production` → smoke teszt a :8099-en, plusz a `/module/entity_counts` legyen 200, négy revízióval → leállítás a `/proc/*/cmdline` alapján → takarítás). Nincs `pending.sql`. A usernek: feltöltés után törölni kell a `var/cache/prod`-ot. Ez a revíziókat is nullázza, így minden nyitott lap egyszer újratölt, ez várt viselkedés.
+
+## Eltérések az eredeti tervtől
+
+| Dátum | Eredetileg | Most | Miért |
+|---|---|---|---|
+| 2026-11-29 | Terminate-kori újranövelés csak `isTransactionActive()` esetén (`testInsideOuterTransactionBumpsAgainOnTerminate`). | Mindig, egyszer (`testTerminateBumpsTheFlushedGroupsAgainOnce`). | A flush utáni cache-ürítések (EasyAdminSubscriber, Calculator, `reCalculateResults`) résébe eső lekérdezés elavult tartalmat töltene be az új revízióval. A spec is így módosult. |

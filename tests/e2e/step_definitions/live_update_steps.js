@@ -63,6 +63,31 @@ Then('az Aktuális tábla letöltését a következő lekérdezés újra megpró
     assert.ok(loads >= 2, `${loads} letöltés (az elbukott után nem próbálta újra)`);
 });
 
+// tartós hiba: module_reload.js az n. egymás utáni hiba után 2^(n-1) - 1 lekérdezést kihagy (0, 1, 3, 7, 7, …)
+const ACTUAL_RESULT = '/module/actual_events_result';
+const ACTUAL_MODULE = '[data-module-route="actual_events_result"]';
+
+When('az Aktuális tábla letöltése tartósan hálózati hiba miatt elbukik', async () => {
+    ctx.failingSince = await I.now();
+    await I.watchFades(ACTUAL_MODULE);
+    await I.failRequestsTo(ACTUAL_RESULT);
+});
+
+When('a hálózati hiba megszűnik', () => I.restoreRequestsTo(ACTUAL_RESULT));
+
+// 4 próbálkozás: a 2. a következő lekérdezéskor (~3 s), a 3. egy kihagyott után (~6 s), a 4. három kihagyott
+// után (~12 s). Kihagyás nélkül a köz mindig ~3 s lenne.
+Then('az Aktuális tábla letöltését egyre ritkábban próbálja újra', async () => {
+    await I.waitForRequestCountTo(ACTUAL_RESULT, ctx.failingSince, 4, 45000);
+    const [, second, third, fourth] = await I.requestTimesTo(ACTUAL_RESULT, ctx.failingSince);
+    assert.ok(third - second >= 5000, `a 2. és a 3. próbálkozás között csak ${third - second} ms telt el`);
+    assert.ok(fourth - third >= 11000, `a 3. és a 4. próbálkozás között csak ${fourth - third} ms telt el`);
+});
+
+Then('az Aktuális tábla csak az első próbálkozáskor villant', async () => {
+    assert.strictEqual(await I.fadesOf(ACTUAL_MODULE), 1, 'az Aktuális tábla nem pontosan egyszer halványult el');
+});
+
 When(/^egy másik böngészőben az admin rögzíti (?:a|az) "([^"]+)" eredményét: "([^"]+)"(?:, safety car: "([^"]+)")?$/, async (label, text, sc) => {
     const {key} = eventOf(label);
     const positions = codes(text);

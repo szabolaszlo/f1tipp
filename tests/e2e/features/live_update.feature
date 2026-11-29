@@ -74,6 +74,20 @@ Jellemző: Élő frissítés
     És nem volt szerverhiba
     És nincs böngészőhiba
 
+  # tartós hiba (5xx, vagy az üzenőfal 401-e kilépés után): az n. hiba után 2^(n-1) - 1 lekérdezést kihagy
+  # (legfeljebb 7-et), és csak az első próbálkozáskor villog; a hiba megszűnése után frissül
+  Forgatókönyv: Tartósan elbukó modul-letöltést egyre ritkábban, villogás nélkül próbál újra
+    Amennyiben nyitott hétvége van
+    Ha vendégként megnyitja az Aktuális oldalt
+    És az Aktuális tábla letöltése tartósan hálózati hiba miatt elbukik
+    És egy másik böngészőben "E2E User2" leadja az időmérő tippjét: "VER NOR LEC PIA HAM RUS SAI ALO GAS ALB"
+    Akkor az Aktuális tábla letöltését egyre ritkábban próbálja újra
+    És az Aktuális tábla csak az első próbálkozáskor villant
+    Ha a hálózati hiba megszűnik
+    Akkor újratöltés nélkül megjelenik az "IDŐMÉRŐ" táblán: "Tippesek: E2E User2"
+    És nem volt szerverhiba
+    És nincs böngészőhiba
+
   Forgatókönyv: Az eredmények rögzítése után az oldalsáv VB tabellája és Kupák modulja újratöltés nélkül frissül
     Amennyiben mindhárom játékos tippelt, de még nincs eredmény
     Ha vendégként megnyitja az Aktuális oldalt

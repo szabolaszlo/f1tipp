@@ -1,6 +1,6 @@
 # Élő frissítés revíziókkal (darabszám helyett) – design
 
-Dátum: 2026-11-29 · Státusz: jóváhagyva és megvalósítva (2026-11-29) · Terv: `docs/superpowers/plans/2026-11-29-live-update-revisions.md`
+Dátum: 2026-11-29 · Státusz: jóváhagyva és megvalósítva (2026-11-29), a code review után módosítva (2026-11-29, lásd a végén) · Terv: `docs/superpowers/plans/2026-11-29-live-update-revisions.md`
 
 ## Cél és miért
 
@@ -21,7 +21,7 @@ A cél: a nyitott lap minden adatváltozást észrevegyen, és csak azokat a mod
 
 **Nem célok**
 - Tartalomszintű pontosság. Ha az újraszámolás ugyanazokat a kupákat írja újra, a Kupák modul feleslegesen újratöltődhet. Ez elfogadott.
-- A JS lekérdezési logikájának, az ütemnek (3 s) vagy a láthatósági szabályoknak a módosítása.
+- Az ütem (3 s) és a láthatósági szabályok módosítása. A JS lekérdezési logikája csak a tartósan elbukó letöltés ritkításával változik (lásd lent).
 - Push (SSE/WebSocket): Nethely shared hosting, a polling marad.
 
 **Anti-célok (hiba, még ha technikailag működik is)**
@@ -52,14 +52,16 @@ A cél: a nyitott lap minden adatváltozást észrevegyen, és csak azokat a mod
 A Bet és a BetAttribute csak a `bets` csoportot növeli. Ezért egy új tipp nem tölti újra a VB-t, csak az Aktuális táblát (`data-module-entities`).
 
 **Ami növeli a revíziókat**
-- **Doctrine-figyelő.** Az `onFlush`-ban kigyűjti a beszúrt, módosított és törölt entitásokat, valamint a módosult kollekciók tulajdonosait. A `postFlush`-ban, a commit után növeli a hozzájuk tartozó csoportokat. Ha a `postFlush`-kor még nyitott egy külső tranzakció, a csoportokat a kérés vagy a parancs végén (`kernel.terminate` / `console.terminate`) még egyszer növeli. Így a commit előtti növelés sem okozhat elveszett módosítást.
+- **Doctrine-figyelő.** Az `onFlush`-ban kigyűjti a beszúrt, módosított és törölt entitásokat, valamint a módosult kollekciók tulajdonosait. A `postFlush`-ban, a commit után növeli a hozzájuk tartozó csoportokat. A kérés vagy a parancs végén (`kernel.terminate` / `console.terminate`) a kérés összes flushának csoportjait **mindig** még egyszer növeli, egyszer. Indok: a flush után a kérés még cache-eket ürít (az `EasyAdminSubscriber` ResultCache-kulcsokat és 2LC-régiókat, a Calculator a VB-sorrend cache-ét a saját flusha után, a `reCalculateResults` a `clearAll()` után is), és a flush egy külső tranzakción belül is lehet. Egy ebbe a résbe eső lekérdezés az elavult tartalmat töltené be az új revízióval. Ára: egy változás után egy modul akár kétszer is újratöltődhet.
 - **`FileCache::clearAll()` minden csoportot növel.** Minden Doctrine-t megkerülő írás ezzel zárul: az EasyAdmin újraszámolás, a teljes pontújraszámolás (raw SQL), a bajnokipont-újrapontozás, a szezonváltás (`AppCacheFlusher`), az összesítő-mentés és a kézi cache-ürítés. Indok: ha a renderelt modulok cache-e kiürül, a megjelenített modulok is elavulhattak. Az admin „Cache ürítése” gomb így egyben „mindenki frissít” gomb is lesz.
 
 **Tárolás.** Saját fájlrendszer-cache pool. Ezt sem a `FileCache::clearAll()`, sem a `ResultCache::deleteAll()` nem üríti, csak a deploy utáni `var/cache/prod` törlés. A revízió ezredmásodperces időbélyeg: `max(most, előző + 1)`. Ha egy revízió hiányzik (első indulás, deploy), az aktuális időbélyeggel jön létre. Ez minden nyitott lapon egy újratöltést okoz, ami elfogadott. Két egyidejű növelésből az egyik elveszhet, de mindkettő más, mint az előző érték, így a lap a változást észreveszi.
 
 **Végpont és template-ek.** A `/module/entity_counts` URL-je és kulcsai (`results`, `bets`, `trophies`, `messages`) maradnak, az értékük revízió lesz. Így a deploy alatt nyitva maradt régi lapok is működnek: egyszer újratöltenek. A `liveUpdateCount()` Twig függvény a revíziók összegét adja. Az összeg ~3,5·10¹², ami bőven belefér a JS egész-pontosságába. A JS nem változik.
 
-**Kiinduló érték és sorrend.** Mint eddig: a revízió a modul tartalma előtt értékelődik ki. Egy közbeeső változás legfeljebb egy felesleges újratöltést okoz.
+**Kiinduló érték és sorrend.** Mint eddig: a revízió a modul tartalma előtt értékelődik ki. Egy közbeeső változás legfeljebb egy felesleges újratöltést okoz. Az üzenőfalnál az üzeneteket a PHP kérdezi le a renderelés előtt (`MessageWallRuntimeExtension`), ezért ott a revíziót is a PHP olvassa ki, az üzenetek előtt, és változóként adja át a template-nek.
+
+**Tartósan elbukó letöltés.** Egy elbukott modul-letöltést a következő lekérdezés újra megpróbál (mint eddig). Az n. egymás utáni hiba után a modul 2^(n-1) - 1 lekérdezést kihagy (0, 1, 3, 7, legfeljebb 7), és nem villog. Egy sikeres letöltés a számlálót törli. Ilyen a tartós 5xx, vagy az üzenőfal 401-e egy másik fülön történt kilépés után.
 
 ## A buildelőre hagyva
 - A pool konfigurációja (`framework.cache.pools` vagy a `FileCache`-hez hasonló saját `FilesystemAdapter`).
@@ -76,11 +78,20 @@ A Bet és a BetAttribute csak a `bets` csoportot növeli. Ezért egy új tipp ne
 5. **Teljes pontújraszámolás és cache-ürítés (Doctrine-t megkerülő út):** utána a nyitott lap egyszer frissít, és a tartalom helyes.
 6. **Csoportszintű pontosság:** egy új tipp után csak az Aktuális tábla töltődik újra. A VB, a Kupák és az üzenőfal nem (kérésnapló).
 7. **Revízió hiányzik (deploy, cache-törlés szimulálva):** a lap egyszer újratölt, utána nyugalom van (nincs végtelen újratöltés).
+8. **Tartósan elbukó letöltés:** a próbálkozások egyre ritkábbak (a köz ~3, ~6, ~12 s), a modul csak az első próbálkozáskor villan, és a hiba megszűnése után a változás megjelenik.
 
 A már meglévő `@live` forgatókönyvek változatlanul zöldek: háttérfül, rögtön háttérbe tett lap, nincs változás = nincs újratöltés, elbukott letöltés újrapróbálása, VB és Kupák frissülése eredményrögzítés után, üzenet, tipp.
 
-Unit teszt (amit az e2e nem tud kiváltani): az entitás → csoport leképezés, a revízió monotonitása (`max(most, előző + 1)`), a hiányzó revízió létrehozása, és a külső tranzakció alatti késleltetett növelés.
+Unit teszt (amit az e2e nem tud kiváltani): az entitás → csoport leképezés, a revízió monotonitása (`max(most, előző + 1)`), a hiányzó revízió létrehozása, a kérés végi egyszeri újranövelés, és az üzenőfal sorrendje (a revízió az üzenetek lekérdezése előtt olvasódik ki; ezredmásodperces verseny).
 
 ## Kockázat
 
 Egy jövőbeli írási útvonal, amely se Doctrine-flusht, se `FileCache::clearAll()`-t nem futtat, változást veszíthet. Ez ugyanaz a fegyelem, amit a cache-szabály (CLAUDE.md, Caching) már ma is megkövetel. A CLAUDE.md Live updates szakaszába bekerül.
+
+## Eltérések az eredeti tervtől
+
+| Dátum | Eredetileg | Most | Miért |
+|---|---|---|---|
+| 2026-11-29 | A terminate-kori újranövelés csak akkor, ha a `postFlush`-kor még nyitott egy külső tranzakció. | A terminate-kori újranövelés mindig lefut, egyszer. | A flush után a kérés még cache-eket ürít (EasyAdminSubscriber, Calculator, `reCalculateResults`). A résbe eső lekérdezés elavult tartalmat töltene be az új revízióval. A code review megerősítette: a leggyakoribb útvonalon (új eredmény rögzítése) is kell. |
+| 2026-11-29 | Nem cél a JS lekérdezési logikájának módosítása. | A tartósan elbukó modul-letöltést a JS egyre ritkábban, villogás nélkül próbálja újra. | Code review: tartós hiba (5xx, üzenőfal 401 kilépés után) esetén a modul 3 s-onként villogott, és minden tick egy teljes Symfony-kérés volt. |
+| 2026-11-29 | Az üzenőfal kiinduló értéke a template-ben (`liveUpdateCount('messages')`). | A PHP olvassa ki, az üzenetek lekérdezése előtt. | Code review: az üzeneteket a PHP a renderelés előtt kérdezi le, így a template-beli szám a tartalom UTÁN értékelődött ki. Egy közbeeső üzenet a következő változásig nem látszott volna. |

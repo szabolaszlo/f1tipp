@@ -199,6 +199,42 @@ class E2eHelper extends Helper {
         await this.pw.page.route(url => new URL(url).pathname === path, route => route.abort(), {times: 1});
     }
 
+    /** a lap minden kérése erre az útvonalra hálózati hibával elbukik, amíg a restoreRequestsTo() fel nem oldja */
+    async failRequestsTo(path) {
+        this.failedRoutes = this.failedRoutes || {};
+        this.failedRoutes[path] = url => new URL(url).pathname === path;
+        await this.pw.page.route(this.failedRoutes[path], route => route.abort());
+    }
+
+    async restoreRequestsTo(path) {
+        await this.pw.page.unroute(this.failedRoutes[path]);
+        delete this.failedRoutes[path];
+    }
+
+    /**
+     * Számolja, hányszor halványul el (fadeTo: inline opacity < 1) a selectorral megadott elem a hívás óta.
+     * A fadesOf() adja vissza. A villogást (module_reload.js animáció) így mérjük.
+     */
+    async watchFades(selector) {
+        await this.pw.page.evaluate(sel => {
+            const el = document.querySelector(sel);
+            window.__e2eFades = window.__e2eFades || {};
+            window.__e2eFades[sel] = 0;
+            let faded = false;
+            new MutationObserver(() => {
+                const opacity = el.style.opacity === '' ? 1 : Number(el.style.opacity);
+                if (opacity < 1 && !faded) {
+                    window.__e2eFades[sel]++;
+                }
+                faded = opacity < 1;
+            }).observe(el, {attributes: true, attributeFilter: ['style']});
+        }, selector);
+    }
+
+    async fadesOf(selector) {
+        return this.pw.page.evaluate(sel => window.__e2eFades[sel], selector);
+    }
+
     /** host-időbélyeg (ms), a requestsTo() / waitForRequestTo() kezdőpontjához */
     async now() {
         return Date.now();
@@ -207,6 +243,23 @@ class E2eHelper extends Helper {
     /** a nyitott lap (és a hozzá tartozó context) kérései erre az útvonalra, a megadott időpont óta */
     async requestsTo(path, since = 0) {
         return this.requestLog.filter(r => r.path === path && r.at >= since).length;
+    }
+
+    /** a kérések időpontjai (ms) erre az útvonalra, a megadott időpont óta, időrendben */
+    async requestTimesTo(path, since = 0) {
+        return this.requestLog.filter(r => r.path === path && r.at >= since).map(r => r.at);
+    }
+
+    /** megvárja, hogy legalább `count` kérés menjen erre az útvonalra a megadott időpont óta */
+    async waitForRequestCountTo(path, since, count, timeoutMs) {
+        const deadline = Date.now() + timeoutMs;
+        while (Date.now() < deadline) {
+            if (await this.requestsTo(path, since) >= count) {
+                return;
+            }
+            await new Promise(resolve => setTimeout(resolve, 50));
+        }
+        throw new Error(`${timeoutMs} ms alatt csak ${await this.requestsTo(path, since)} kérés ment ide: ${path} (várt: ${count})`);
     }
 
     async waitForRequestTo(path, since, timeoutMs) {

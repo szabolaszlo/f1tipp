@@ -10,11 +10,15 @@ import visibleInterval from './classes/refresh/visibleInterval';
  *   a betöltés és az első lekérdezés között történt változás sem vész el (pl. ha a lap rögtön háttérbe kerül).
  *   Ha egy blokknak nincs érvényes kiinduló száma (-1 vagy hiányzik), az első lekérdezés biztosan újratölti.
  * - Az új számot csak sikeres újratöltés után jegyezzük meg: ha a letöltés elbukik (pl. ébredés utáni
- *   hálózati hiba), a következő lekérdezés újra próbálja.
+ *   hálózati hiba), a következő lekérdezés újra próbálja. Ha újra elbukik (tartós 5xx, vagy az üzenőfal 401-e
+ *   egy másik fülön történt kilépés után), egyre ritkábban próbáljuk: az n. egymás utáni hiba után
+ *   2^(n-1) - 1 lekérdezést kihagyunk (legfeljebb MAX_SKIPPED_POLLS-t), és nem villogtatjuk a modult.
+ *   A számlálók a modul elemén vannak (data-module-failures, data-module-skip), egy sikeres letöltés törli őket.
  * - Rejtett lapon nem kérdezünk; láthatóvá váláskor azonnal (lásd visibleInterval).
  */
 const INTERVAL_MS = 3000;
 const REQUEST_TIMEOUT_MS = 10000;
+const MAX_SKIPPED_POLLS = 7;
 
 let countsInFlight = false;
 
@@ -28,9 +32,14 @@ function storedCount($module) {
     return Number.isNaN(stored) ? -1 : stored;
 }
 
+function intAttr($module, name) {
+    return parseInt($module.attr(name), 10) || 0;
+}
+
 function reloadModule($module, count) {
     const url = '/module/' + $module.attr('data-module-route');
-    const animate = !parseInt($module.attr('data-module-no-animation'), 10);
+    const failures = intAttr($module, 'data-module-failures');
+    const animate = !failures && !intAttr($module, 'data-module-no-animation');
 
     $module.attr('data-module-loading', '1');
 
@@ -38,6 +47,12 @@ function reloadModule($module, count) {
         .done(html => {
             $module.html(html);
             $module.attr('data-module-count', count);
+            $module.removeAttr('data-module-failures data-module-skip');
+        })
+        .fail(() => {
+            const failed = failures + 1;
+            $module.attr('data-module-failures', failed);
+            $module.attr('data-module-skip', Math.min(2 ** (failed - 1) - 1, MAX_SKIPPED_POLLS));
         })
         .always(() => {
             $module.removeAttr('data-module-loading');
@@ -66,9 +81,15 @@ function reloadModules() {
                 }
                 try {
                     const count = moduleCount($module, counts);
-                    if (storedCount($module) !== count) {
-                        reloadModule($module, count);
+                    if (storedCount($module) === count) {
+                        return;
                     }
+                    const skip = intAttr($module, 'data-module-skip');
+                    if (skip > 0) {
+                        $module.attr('data-module-skip', skip - 1);
+                        return;
+                    }
+                    reloadModule($module, count);
                 } catch (e) {
                 }
             });
