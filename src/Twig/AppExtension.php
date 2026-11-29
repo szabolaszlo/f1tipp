@@ -2,6 +2,7 @@
 
 namespace App\Twig;
 
+use App\LiveUpdate\EntityCounts;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
@@ -45,7 +46,11 @@ class AppExtension extends AbstractExtension
             new TwigFunction(
                 'userChampionshipTableExtension',
                 [UserChampionshipTableRuntimeExtension::class, 'renderUserChampionshipTable'],
-                ['is_safe' => ['html']])
+                ['is_safe' => ['html']]),
+            // élő frissítés: a modul data-module-count kiinduló értéke, a modul tartalma ELŐTT kell kiértékelni
+            new TwigFunction(
+                'liveUpdateCount',
+                [EntityCounts::class, 'sum'])
         ];
     }
 }

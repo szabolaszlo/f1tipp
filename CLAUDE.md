@@ -156,8 +156,12 @@ Schema changes: every hand-written prod schema change not yet run on prod is col
   - e2e: `@season-summary`; design: `docs/superpowers/specs/2026-11-28-season-summary-design.md`
 - **Rules page:** Information id 23 (hard-coded in `Rules.vue`; never change the id).
 - **Team colors and driver–team mapping:** `config/packages/f1tipp_teams.yaml`. Matched by the 3-letter `Driver.short`; the order of the entries matters.
-- **Live updates:** `module_reload.js` polls `/module/entity_counts` every 10 s.
-  - `/get_online_user` doubles as the online heartbeat; don't pause it on hidden tabs.
+- **Live updates:** `module_reload.js` polls `/module/entity_counts` every 3 s and reloads a `.reload-able-module` whose entity count changed.
+  - The server renders each module's starting `data-module-count` with `liveUpdateCount()` (`src/LiveUpdate/EntityCounts.php`), before the module's content. Never render `-1`: a change between page load and the first poll would be lost (the 2026-11-29 Chrome bug).
+  - The new count is stored only after a successful reload, so a failed one is retried on the next poll.
+  - Every poller runs on `visibleInterval`: nothing runs on hidden tabs, and the poll fires at once when the tab becomes visible again.
+  - `/get_online_user` (every 20 s) doubles as the online heartbeat. It pauses on hidden tabs by decision (2026-11-29): a user whose tab is in the background counts as offline.
+  - e2e: `@live`. Headless Chromium never hides a tab, so the steps emulate `visibilityState`.
 - **Admin:** `/admin` needs ROLE_ADMIN. Every CRUD except Results needs ROLE_SUPER_ADMIN (`setEntityPermission`).
   - Maintenance menu: point recalculation, cache clear.
 

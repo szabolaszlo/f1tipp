@@ -27,6 +27,7 @@ function refreshOnlineUsers() {
 }
 
 $(document).ready(function () {
-    setTimeout(refreshOnlineUsers, 1000);
+    // rejtett (háttérben megnyitott vagy azonnal elhagyott) lap nem jelez online-t: a heartbeat is a láthatósághoz kötött
+    setTimeout(() => document.visibilityState !== 'hidden' && refreshOnlineUsers(), 1000);
     visibleInterval(refreshOnlineUsers, 20000);
 });

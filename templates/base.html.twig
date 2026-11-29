@@ -54,13 +54,13 @@
         <div class="reload-able-module"
              data-module-route="trophies"
              data-module-entities='{"0": "trophies"}'
-             data-module-count="-1">
+             data-module-count="{{ liveUpdateCount('trophies') }}">
             {{ trophyExtension() }}
         </div>
         <div class="reload-able-module"
              data-module-route="user_championship"
              data-module-entities='{"0": "results"}'
-             data-module-count="-1">
+             data-module-count="{{ liveUpdateCount('results') }}">
             {{ userChampionshipTableExtension() }}
         </div>
         {{ prizeDrawExtension(app.user ? 1 : 0) }}

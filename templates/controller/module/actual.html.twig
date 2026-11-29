@@ -1,6 +1,6 @@
 <div class="reload-able-module"
      data-module-route="actual_events_result"
      data-module-entities='{"0": "bets","1": "results"}'
-     data-module-count="-1">
+     data-module-count="{{ liveUpdateCount('bets', 'results') }}">
     {{ actualEventsExtension(app.user) }}
 </div>

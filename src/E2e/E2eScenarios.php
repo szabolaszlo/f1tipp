@@ -101,8 +101,11 @@ class E2eScenarios
         'others-bet', 'others-bet-closed', 'race-closer', 'recent-weekend', 'finished-weekend',
         'sprint-open-weekend', 'sprint-results-entered', 'season', 'sprint-season', 'results-without-user3',
         'results-tie', 'previous-season', 'previous-season-no-archive', 'previous-season-moved', 'current-season',
-        'season-archives', 'season-unfinished', ...E2eFeed::NAMES,
+        'season-archives', 'season-unfinished', 'many-messages', ...E2eFeed::NAMES,
     ];
+
+    /** many-messages: ennyi üzenet van a falon – több, mint amennyit a fal mutat (Message::getMessages(): 100) */
+    public const MANY_MESSAGES = 105;
 
     /**
      * season-archives: mentett összesítők a tavalyi (élő) év (Y) előtti évekre. Y-2: minden blokk (holtverseny a
@@ -218,6 +221,22 @@ class E2eScenarios
         if (in_array($name, E2eFeed::NAMES, true)) {
             $info = $this->build('open-weekend', $deadlineIn);
             $this->feed->build($name, $now);
+
+            return $info;
+        }
+
+        // nyitott hétvége, és több üzenet, mint amennyit az üzenőfal mutat (az élő frissítés kiinduló számához)
+        if ($name === 'many-messages') {
+            $info = $this->build('open-weekend', $deadlineIn);
+            $start = $now->modify(sprintf('-%d minutes', self::MANY_MESSAGES));
+            for ($i = 1; $i <= self::MANY_MESSAGES; $i++) {
+                $message = new Message();
+                $message->setUser($this->user('e2e_user2'));
+                $message->setContent('E2E régi üzenet ' . $i);
+                $message->setDateTime(\DateTime::createFromImmutable($start->modify(sprintf('+%d minutes', $i))));
+                $this->em->persist($message);
+            }
+            $this->em->flush();
 
             return $info;
         }

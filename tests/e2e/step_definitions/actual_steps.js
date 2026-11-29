@@ -142,13 +142,7 @@ Then('a hétvégi összesítő az Aktuális oldalon:', async table => {
         rowsOf(table).map(r => [r['név'], Number(r['hétvégi pont']), Number(r['bajnoki pont'])]));
 });
 
-// --- élő frissítés (assets/js/module_reload.js): a nyitott oldal 10 mp-enként lekéri az entitásszámokat
-
-// az Aktuális modul -1 számlálóval indul, az első lekérdezés (<= 10 mp) állítja be a kiinduló értéket:
-// ami addig változik, azt nem veszi észre – ezért megvárjuk
-When('megvárja, hogy az élő frissítés elinduljon', () => {
-    I.waitForElement('.reload-able-module[data-module-route="actual_events_result"]:not([data-module-count="-1"])', 15);
-});
+// --- élő frissítés (assets/js/module_reload.js, további lépések: live_update_steps.js)
 
 Then('újratöltés nélkül megjelenik a/az {string} táblán: {string}', (tag, text) => {
     I.waitForElement(locate(actualPage.board(tag)).withDescendant(

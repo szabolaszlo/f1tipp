@@ -5,6 +5,16 @@ const {PASSWORD} = require('../data/users');
 
 const REPO_ROOT = path.resolve(__dirname, '../../..');
 const CHART_JS_STUB = 'window.Chart = function Chart() { this.destroy = function () {}; this.update = function () {}; }; window.Chart.defaults = {};';
+// A headless Chromium nem rejti el a háttérbe került fület (a visibilityState mindig "visible"), és a CDP-ben sincs
+// láthatóság-emuláció. Ezért a lap láthatóságát a document visibilityState / hidden getterével emuláljuk, és mi
+// küldjük a visibilitychange eseményt – ugyanazt, amit a böngésző fülváltáskor, mobil lezárásakor.
+const VISIBILITY_EMULATION = initial => {
+    if (window.__e2eVisibility === undefined) {
+        Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => window.__e2eVisibility});
+        Object.defineProperty(document, 'hidden', {configurable: true, get: () => window.__e2eVisibility === 'hidden'});
+    }
+    window.__e2eVisibility = initial;
+};
 const CONSOLE = ['compose', 'exec', '-T', '-u', 'www-data', '-w', '/var/www/f1tipp_sf4', 'php', 'php', 'bin/console'];
 
 /**
@@ -24,6 +34,7 @@ class E2eHelper extends Helper {
 
     async _before() {
         this.problems = [];
+        this.requestLog = [];
         const context = this.pw.browserContext;
 
         // csak az e2e app hostja érhető el: Google fontok/ikon, gtag, rapidapi stb. tiltva.
@@ -40,6 +51,13 @@ class E2eHelper extends Helper {
         });
 
         const watch = page => {
+            // a saját host kérései (útvonal + időpont): az élő frissítés lépései ebből számolnak
+            page.on('request', request => {
+                const url = new URL(request.url());
+                if (url.host === this.baseUrl.host) {
+                    this.requestLog.push({path: url.pathname, at: Date.now()});
+                }
+            });
             page.on('console', msg => {
                 if (msg.type() === 'error' && !this._isExpectedNoise(msg.text(), (msg.location() || {}).url)) {
                     this.problems.push(`console.error: ${msg.text()}`);
@@ -150,6 +168,56 @@ class E2eHelper extends Helper {
         if (errors.length) {
             throw new Error(`Server errors:\n  ${errors.join('\n  ')}`);
         }
+    }
+
+    // --- élő frissítés: láthatóság és kérések
+
+    /** megnyitja az oldalt háttérfülként (pl. középső kattintással nyitott link): a lap rejtettként indul */
+    async openInBackground(path) {
+        await this.pw.page.addInitScript(VISIBILITY_EMULATION, 'hidden');
+        await this.pw.amOnPage(path);
+    }
+
+    /** a lap háttérbe kerül (másik fül, lezárt telefon) */
+    async sendPageToBackground() {
+        await this._setVisibility('hidden');
+    }
+
+    /** a lap újra előtérbe kerül */
+    async bringPageToFront() {
+        await this._setVisibility('visible');
+    }
+
+    async _setVisibility(state) {
+        await this.pw.page.evaluate(VISIBILITY_EMULATION, state);
+        await this.pw.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+        this.visibilityChangedAt = Date.now();
+    }
+
+    /** a lap következő kérése erre az útvonalra hálózati hibával elbukik (net::ERR_FAILED; a többi átmegy) */
+    async failNextRequestTo(path) {
+        await this.pw.page.route(url => new URL(url).pathname === path, route => route.abort(), {times: 1});
+    }
+
+    /** host-időbélyeg (ms), a requestsTo() / waitForRequestTo() kezdőpontjához */
+    async now() {
+        return Date.now();
+    }
+
+    /** a nyitott lap (és a hozzá tartozó context) kérései erre az útvonalra, a megadott időpont óta */
+    async requestsTo(path, since = 0) {
+        return this.requestLog.filter(r => r.path === path && r.at >= since).length;
+    }
+
+    async waitForRequestTo(path, since, timeoutMs) {
+        const deadline = Date.now() + timeoutMs;
+        while (Date.now() < deadline) {
+            if (await this.requestsTo(path, since)) {
+                return;
+            }
+            await new Promise(resolve => setTimeout(resolve, 50));
+        }
+        throw new Error(`nem ment kérés ide: ${path} ${timeoutMs} ms alatt`);
     }
 
     async seeNoConsoleErrors() {
