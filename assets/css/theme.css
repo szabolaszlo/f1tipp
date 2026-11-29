@@ -14,6 +14,9 @@
     --f1-chip: #24242f;
     --f1-text: #e6e6ec;
     --f1-muted: #9a9aa8;
+    /* a --f1-muted kétszer 20%-kal a fehér felé: az eseménytáblák vékony, apró szürke szövegeihez
+       (oszlopfejléc, „Eredmény” címke, „Tippek: x/y”, „Tippesek” / „Nem tippeltek” sor); a jelmagyarázat marad --f1-muted */
+    --f1-muted-light: #bebec7;
     --f1-faint: #686876;
     --f1-red: #e10600;
     /* panelcímkék kiemelőszíne: Red Bull kék (fekete alapon kevésbé bántó, mint a piros) */
@@ -231,6 +234,16 @@ a:hover, a:focus {
     font-weight: 600;
 }
 
+/* eseménytáblák: a fejléc tippszámlálója és a tippelők / nem tippelők sora világosabb, mint máshol */
+.f1-board--event .f1-board__meta {
+    opacity: 1;
+    color: var(--f1-muted-light);
+}
+
+.f1-board--event .f1-board__note {
+    color: var(--f1-muted-light);
+}
+
 /* ---------- sorok ---------- */
 .f1-row {
     display: flex;
@@ -395,7 +408,7 @@ a:hover, a:focus {
     font-size: 10px;
     letter-spacing: 1px;
     text-transform: uppercase;
-    color: var(--f1-muted);
+    color: var(--f1-muted-light);
 }
 
 .f1-tiprow--head .f1-chips > div {
@@ -406,7 +419,7 @@ a:hover, a:focus {
 .f1-tiprow--head > .f1-tiprow__pts {
     font-size: 10px;
     font-weight: 400;
-    color: var(--f1-muted);
+    color: var(--f1-muted-light);
     letter-spacing: 1px;
 }
 
@@ -415,7 +428,7 @@ a:hover, a:focus {
 }
 
 .f1-tiprow--result > .f1-name {
-    color: var(--f1-muted);
+    color: var(--f1-muted-light);
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 1px;
@@ -446,19 +459,21 @@ a:hover, a:focus {
     white-space: nowrap;
 }
 
+/* a találat-chipek (lila, zöld) betűszíne a chip színének világos, telt árnyalata (nem átlátszó, nem fehér),
+   hogy mobilon, alacsony fényerőn is olvasható legyen; a háttér és a keret szándékosan halvány */
 .f1-chip--exact {
     border-color: rgba(180, 76, 242, .34);
-    color: #b9a3d1;
+    color: #dcc2fb;
     background: rgba(180, 76, 242, .05);
 }
 
 .f1-chip--near {
     border-color: rgba(34, 197, 94, .25);
-    color: #88b496;
+    color: #a8e6bc;
     background: rgba(34, 197, 94, .02);
 }
 
-/* nem talált: halvány sárga, hogy a lila/zöld találatok ugorjanak ki */
+/* nem talált: halvány sárga (a betű is), hogy a lila/zöld találatok ugorjanak ki */
 .f1-chip--miss {
     border-color: rgba(245, 208, 0, .15);
     color: #a2976a;
