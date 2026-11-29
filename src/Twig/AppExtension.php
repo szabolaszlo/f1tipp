@@ -2,7 +2,7 @@
 
 namespace App\Twig;
 
-use App\LiveUpdate\LiveRevisions;
+use App\LiveUpdate\LiveRevisionSnapshot;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
@@ -47,10 +47,11 @@ class AppExtension extends AbstractExtension
                 'userChampionshipTableExtension',
                 [UserChampionshipTableRuntimeExtension::class, 'renderUserChampionshipTable'],
                 ['is_safe' => ['html']]),
-            // élő frissítés: a modul data-module-count kiinduló értéke, a modul tartalma ELŐTT kell kiértékelni
+            // élő frissítés: a modul data-module-count kiinduló értéke, a kérés eleji pillanatképből
+            // (LiveRevisionSnapshot), így a template-beli helye már nem számít
             new TwigFunction(
                 'liveUpdateCount',
-                [LiveRevisions::class, 'sum'])
+                [LiveRevisionSnapshot::class, 'sum'])
         ];
     }
 }

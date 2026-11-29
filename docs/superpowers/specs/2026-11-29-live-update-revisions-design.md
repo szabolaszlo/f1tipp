@@ -1,6 +1,6 @@
 # Élő frissítés revíziókkal (darabszám helyett) – design
 
-Dátum: 2026-11-29 · Státusz: jóváhagyva és megvalósítva (2026-11-29), a code review után módosítva (2026-11-29, lásd a végén) · Terv: `docs/superpowers/plans/2026-11-29-live-update-revisions.md`
+Dátum: 2026-11-29 · Státusz: jóváhagyva és megvalósítva (2026-11-29), a két code review után módosítva (2026-11-29, lásd a végén) · Terv: `docs/superpowers/plans/2026-11-29-live-update-revisions.md`
 
 ## Cél és miért
 
@@ -57,9 +57,11 @@ A Bet és a BetAttribute csak a `bets` csoportot növeli. Ezért egy új tipp ne
 
 **Tárolás.** Saját fájlrendszer-cache pool. Ezt sem a `FileCache::clearAll()`, sem a `ResultCache::deleteAll()` nem üríti, csak a deploy utáni `var/cache/prod` törlés. A revízió ezredmásodperces időbélyeg: `max(most, előző + 1)`. Ha egy revízió hiányzik (első indulás, deploy), az aktuális időbélyeggel jön létre. Ez minden nyitott lapon egy újratöltést okoz, ami elfogadott. Két egyidejű növelésből az egyik elveszhet, de mindkettő más, mint az előző érték, így a lap a változást észreveszi.
 
-**Végpont és template-ek.** A `/module/entity_counts` URL-je és kulcsai (`results`, `bets`, `trophies`, `messages`) maradnak, az értékük revízió lesz. Így a deploy alatt nyitva maradt régi lapok is működnek: egyszer újratöltenek. A `liveUpdateCount()` Twig függvény a revíziók összegét adja. Az összeg ~3,5·10¹², ami bőven belefér a JS egész-pontosságába. A JS nem változik.
+**Végpont és template-ek.** A `/module/entity_counts` URL-je és kulcsai (`results`, `bets`, `trophies`, `messages`) maradnak, az értékük revízió lesz. Így a deploy alatt nyitva maradt régi lapok is működnek: egyszer újratöltenek. A `liveUpdateCount()` Twig függvény a revíziók összegét adja. Az összeg ~3,5·10¹², ami bőven belefér a JS egész-pontosságába. A JS lekérdezési logikája csak a tartósan elbukó letöltésnél változik (lásd lent), a revíziók kezelése nem.
 
-**Kiinduló érték és sorrend.** Mint eddig: a revízió a modul tartalma előtt értékelődik ki. Egy közbeeső változás legfeljebb egy felesleges újratöltést okoz. Az üzenőfalnál az üzeneteket a PHP kérdezi le a renderelés előtt (`MessageWallRuntimeExtension`), ezért ott a revíziót is a PHP olvassa ki, az üzenetek előtt, és változóként adja át a template-nek.
+**Kiinduló érték és sorrend.** A revíziókat a kérés elején, a firewall előtt egy pillanatkép olvassa ki egyszer (`kernel.request` listener). A `liveUpdateCount()`, az üzenőfal és a `/module/entity_counts` is ebből adja az értéket. Így a kiinduló érték biztosan a modul adatai előtt olvasódik, és egy közbeeső változás legfeljebb egy felesleges újratöltést okoz. Kérés nélkül (konzol) az első olvasás készíti a pillanatképet.
+
+Miért nem elég a template-beli sorrend: a firewall a belépett usert, a body (pl. a pontgrafikon) a VB-usereket már a sidebar előtt betölti. A Doctrine identity map a sidebar VB-jének ugyanezeket az entitásokat adja vissza, a régi pontokkal. Ha egy eredménymentés commitja a kettő közé esik, a lap az elavult VB-t a friss revízióval tárolná, és a következő eredményig nem frissülne.
 
 **Tartósan elbukó letöltés.** Egy elbukott modul-letöltést a következő lekérdezés újra megpróbál (mint eddig). Az n. egymás utáni hiba után a modul 2^(n-1) - 1 lekérdezést kihagy (0, 1, 3, 7, legfeljebb 7), és nem villog. Egy sikeres letöltés a számlálót törli. Ilyen a tartós 5xx, vagy az üzenőfal 401-e egy másik fülön történt kilépés után.
 
@@ -82,7 +84,7 @@ A Bet és a BetAttribute csak a `bets` csoportot növeli. Ezért egy új tipp ne
 
 A már meglévő `@live` forgatókönyvek változatlanul zöldek: háttérfül, rögtön háttérbe tett lap, nincs változás = nincs újratöltés, elbukott letöltés újrapróbálása, VB és Kupák frissülése eredményrögzítés után, üzenet, tipp.
 
-Unit teszt (amit az e2e nem tud kiváltani): az entitás → csoport leképezés, a revízió monotonitása (`max(most, előző + 1)`), a hiányzó revízió létrehozása, a kérés végi egyszeri újranövelés, és az üzenőfal sorrendje (a revízió az üzenetek lekérdezése előtt olvasódik ki; ezredmásodperces verseny).
+Unit teszt (amit az e2e nem tud kiváltani): az entitás → csoport leképezés, a revízió monotonitása (`max(most, előző + 1)`), a hiányzó revízió létrehozása, a kérés végi egyszeri újranövelés, az üzenőfal sorrendje (a revízió az üzenetek lekérdezése előtt olvasódik ki), és a kérés eleji pillanatkép: a renderelés közbeni változás nem módosítja a kiinduló értéket, és a pillanatkép a firewall előtt készül (ezredmásodperces versenyek).
 
 ## Kockázat
 
@@ -95,3 +97,4 @@ Egy jövőbeli írási útvonal, amely se Doctrine-flusht, se `FileCache::clearA
 | 2026-11-29 | A terminate-kori újranövelés csak akkor, ha a `postFlush`-kor még nyitott egy külső tranzakció. | A terminate-kori újranövelés mindig lefut, egyszer. | A flush után a kérés még cache-eket ürít (EasyAdminSubscriber, Calculator, `reCalculateResults`). A résbe eső lekérdezés elavult tartalmat töltene be az új revízióval. A code review megerősítette: a leggyakoribb útvonalon (új eredmény rögzítése) is kell. |
 | 2026-11-29 | Nem cél a JS lekérdezési logikájának módosítása. | A tartósan elbukó modul-letöltést a JS egyre ritkábban, villogás nélkül próbálja újra. | Code review: tartós hiba (5xx, üzenőfal 401 kilépés után) esetén a modul 3 s-onként villogott, és minden tick egy teljes Symfony-kérés volt. |
 | 2026-11-29 | Az üzenőfal kiinduló értéke a template-ben (`liveUpdateCount('messages')`). | A PHP olvassa ki, az üzenetek lekérdezése előtt. | Code review: az üzeneteket a PHP a renderelés előtt kérdezi le, így a template-beli szám a tartalom UTÁN értékelődött ki. Egy közbeeső üzenet a következő változásig nem látszott volna. |
+| 2026-11-29 | A kiinduló érték a template-ben, a modul tartalma előtt értékelődik ki. A JS nem változik. | A kiinduló érték a kérés eleji pillanatképből jön, a firewall előtt (`LiveRevisionSnapshot`); a `/module/entity_counts` is ebből válaszol. A JS-ről lásd az előző sort. | 2. code review: a firewall és a body (pontgrafikon) a VB-usereket már a sidebar előtt betölti, a Doctrine identity map pedig a régi pontokkal adja vissza őket. Egy közbeeső eredménymentés után a VB napokig elavult maradhatott volna. |

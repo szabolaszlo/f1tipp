@@ -3,7 +3,7 @@
 namespace App\Twig;
 
 use App\Entity\Message;
-use App\LiveUpdate\LiveRevisions;
+use App\LiveUpdate\LiveRevisionSnapshot;
 use Doctrine\ORM\EntityManagerInterface;
 use Twig\Environment;
 use Twig\Error\LoaderError;
@@ -30,7 +30,7 @@ class MessageWallRuntimeExtension implements RuntimeExtensionInterface
     public function __construct(
         EntityManagerInterface $entitryManager,
         Environment $twig,
-        private readonly LiveRevisions $liveRevisions,
+        private readonly LiveRevisionSnapshot $liveRevisions,
     ) {
         $this->entityManager = $entitryManager;
         $this->twig = $twig;
@@ -46,8 +46,9 @@ class MessageWallRuntimeExtension implements RuntimeExtensionInterface
     public function renderMessageWall($isUserLogged): string
     {
         if ($isUserLogged) {
-            // az élő frissítés kiinduló értéke az üzenetek ELŐTT: egy közben érkező üzenet így legfeljebb egy
-            // felesleges újratöltést okoz, nem vész el (assets/js/module_reload.js)
+            // az élő frissítés kiinduló értéke az üzenetek ELŐTT (a kérés eleji pillanatképből; kérés nélkül, pl.
+            // konzolból, itt készül): egy közben érkező üzenet így legfeljebb egy felesleges újratöltést okoz,
+            // nem vész el (assets/js/module_reload.js)
             $liveCount = $this->liveRevisions->sum('messages');
 
             return $this->twig->render(

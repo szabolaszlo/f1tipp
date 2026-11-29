@@ -3,15 +3,14 @@
 namespace App\LiveUpdate;
 
 use Psr\Cache\CacheItemPoolInterface;
-use Twig\Extension\RuntimeExtensionInterface;
 
 /**
  * Az élő frissítés (assets/js/module_reload.js) csoportonkénti revíziói.
  *
  * A kliens 3 s-onként lekéri őket (/module/entity_counts), és egy modult akkor tölt újra, ha a modul
  * csoportjainak revízióösszege eltér a modul data-module-count attribútumától. Az attribútumot a szerver a
- * renderelés előtt ugyanebből tölti ki (Twig: liveUpdateCount()), így a betöltés és az első lekérdezés
- * között történt változás sem vész el.
+ * kérés elején ugyanebből kiolvasott pillanatképből tölti ki (LiveRevisionSnapshot, Twig: liveUpdateCount()),
+ * így a betöltés és az első lekérdezés között történt változás sem vész el.
  *
  * A revízió ezredmásodperces időbélyeg; növeléskor max(most, előző + 1), így akkor is változik, ha az óra
  * visszalép, vagy két növelés ugyanabba az ezredmásodpercbe esik. Két egyidejű növelésből az egyik
@@ -24,7 +23,7 @@ use Twig\Extension\RuntimeExtensionInterface;
  *
  * A lekérdezés nem futtat SQL-t.
  */
-class LiveRevisions implements RuntimeExtensionInterface
+class LiveRevisions
 {
     public const GROUPS = ['results', 'bets', 'trophies', 'messages'];
 

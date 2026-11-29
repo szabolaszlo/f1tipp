@@ -4,7 +4,7 @@
 
 **Goal:** Az élő frissítés darabszámok helyett csoportonkénti revíziókat figyeljen, így a módosításokat is észrevegye (pl. eredményjavítás). A 3 s-os lekérdezés ne futtasson SQL-t.
 
-**Architecture:** Négy revízió (`bets`, `results`, `trophies`, `messages`) egy saját fájlrendszer-cache poolban (`LiveRevisions`). Egy Doctrine-figyelő a flush után növeli az érintett csoportokat, és a kérés vagy parancs végén mindig még egyszer. A `FileCache::clearAll()` minden csoportot növel. A `/module/entity_counts` és a `liveUpdateCount()` Twig függvény a revíziókat adja. A JS nem változik.
+**Architecture:** Négy revízió (`bets`, `results`, `trophies`, `messages`) egy saját fájlrendszer-cache poolban (`LiveRevisions`). Egy Doctrine-figyelő a flush után növeli az érintett csoportokat, és a kérés vagy parancs végén mindig még egyszer. A `FileCache::clearAll()` minden csoportot növel. A `/module/entity_counts` és a `liveUpdateCount()` Twig függvény a revíziókat adja, a kérés elején, a firewall előtt készült pillanatképből (`LiveRevisionSnapshot`). A JS csak a tartósan elbukó letöltés ritkításával változik.
 
 **Tech Stack:** Symfony 6.4, Doctrine ORM 2.20 (doctrine-bundle ^2.5), PHPUnit, CodeceptJS + Playwright (magyar Gherkin).
 
@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- A `/module/entity_counts` URL-je és a JSON kulcsai (`results`, `bets`, `trophies`, `messages`) nem változnak. Az `assets/js/module_reload.js` és a `visibleInterval.js` nem változik.
+- A `/module/entity_counts` URL-je és a JSON kulcsai (`results`, `bets`, `trophies`, `messages`) nem változnak. A `visibleInterval.js` nem változik. Az `assets/js/module_reload.js` csak a tartósan elbukó letöltés ritkításával változik (code review után).
 - A revízió ezredmásodperces időbélyeg (int). Növeléskor `max(most_ms, előző + 1)`. Ha hiányzik, `most_ms` értékkel jön létre és mentődik.
 - Csoport-leképezés (`instanceof`, az Event alosztályai: Qualify, Race, SprintQualify):
   - Bet, BetAttribute → `bets`
@@ -174,3 +174,6 @@
 | Dátum | Eredetileg | Most | Miért |
 |---|---|---|---|
 | 2026-11-29 | Terminate-kori újranövelés csak `isTransactionActive()` esetén (`testInsideOuterTransactionBumpsAgainOnTerminate`). | Mindig, egyszer (`testTerminateBumpsTheFlushedGroupsAgainOnce`). | A flush utáni cache-ürítések (EasyAdminSubscriber, Calculator, `reCalculateResults`) résébe eső lekérdezés elavult tartalmat töltene be az új revízióval. A spec is így módosult. |
+| 2026-11-29 | A JS nem változik. | A `module_reload.js` a tartósan elbukó letöltést egyre ritkábban, villogás nélkül próbálja újra (e2e: „Tartósan elbukó modul-letöltést…”). | Code review: tartós 5xx vagy az üzenőfal 401-e kilépés után 3 s-onként villogott. |
+| 2026-11-29 | Az üzenőfal kiinduló értéke a template-ben (`liveUpdateCount('messages')`). | A `MessageWallRuntimeExtension` olvassa ki, az üzenetek előtt (`MessageWallLiveCountTest`). | Code review: a template-beli szám az üzenetek lekérdezése UTÁN értékelődött ki. |
+| 2026-11-29 | A `liveUpdateCount()` a renderelés pillanatában olvassa a poolt (`LiveRevisions::sum`). | A kérés elején, a firewall előtt készült pillanatképből (`LiveRevisionSnapshot`, `LiveRevisionSnapshotTest`, `LiveRevisionSnapshotWiringTest`); a `/module/entity_counts` is ebből. | 2. code review: a body és a firewall a VB-usereket a sidebar előtt betölti, az identity map a régi pontokat adja vissza; egy közbeeső eredménymentés után a VB napokig elavult maradhatott volna. |

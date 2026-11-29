@@ -4,6 +4,7 @@ namespace App\Tests\Unit\MessageWall;
 
 use App\Entity\Message;
 use App\LiveUpdate\LiveRevisions;
+use App\LiveUpdate\LiveRevisionSnapshot;
 use App\Repository\Message as MessageRepository;
 use App\Twig\MessageWallRuntimeExtension;
 use Doctrine\ORM\EntityManagerInterface;
@@ -42,7 +43,7 @@ class MessageWallLiveCountTest extends TestCase
             'controller/module/message_wall/message_wall.html.twig' => '{{ liveCount }}|{{ messages|length }}',
         ]));
 
-        $html = (new MessageWallRuntimeExtension($em, $twig, $revisions))->renderMessageWall(true);
+        $html = (new MessageWallRuntimeExtension($em, $twig, new LiveRevisionSnapshot($revisions)))->renderMessageWall(true);
 
         $this->assertSame($before . '|1', $html);
         $this->assertSame(5000, $revisions->sum('messages'));
@@ -56,7 +57,7 @@ class MessageWallLiveCountTest extends TestCase
         $extension = new MessageWallRuntimeExtension(
             $em,
             new Environment(new ArrayLoader([])),
-            new LiveRevisions(new ArrayAdapter())
+            new LiveRevisionSnapshot(new LiveRevisions(new ArrayAdapter()))
         );
 
         $this->assertSame('', $extension->renderMessageWall(false));
