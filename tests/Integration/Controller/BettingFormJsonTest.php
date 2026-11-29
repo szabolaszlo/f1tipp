@@ -36,13 +36,14 @@ class BettingFormJsonTest extends WebTestCase
         self::assertSame($event->getId(), $data['eventId']);
         self::assertSame('/module/betting/form/' . $event->getId(), $data['action']);
         self::assertContains('betting_form[_token]', array_column($data['hidden'], 'name'));
-        self::assertContains('betting_form[attributes][0][key]', array_column($data['hidden'], 'name'));
 
         if ($data['fields'] === []) {
-            // lejárt határidő tipp nélkül: nincs mező, csak hibaüzenet
+            // lejárt határidő tipp nélkül: nincs mező (így attribútum-kulcs sem), csak hibaüzenet
             self::assertNotEmpty($data['errors']);
             return;
         }
+
+        self::assertContains('betting_form[attributes][0][key]', array_column($data['hidden'], 'name'));
 
         $first = $data['fields'][0];
         self::assertSame('betting_form[attributes][0][value]', $first['name']);
