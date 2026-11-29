@@ -459,9 +459,9 @@ a:hover, a:focus {
     white-space: nowrap;
 }
 
-/* a találat-chipek (lila, zöld) betűszíne a chip színének világos, telt árnyalata (nem átlátszó, nem fehér),
+/* a telitalálat (lila) chip betűszíne a chip színének világos, telt árnyalata (nem átlátszó, nem fehér),
    hogy mobilon, alacsony fényerőn is olvasható legyen; a háttér és a keret szándékosan halvány.
-   A zöld betű egy fokkal visszafogottabb, hogy a lila telitalálat legyen a hangsúlyosabb. */
+   A zöld és a sárga betű szándékosan tompább, hogy a lila legyen a leghangsúlyosabb. */
 .f1-chip--exact {
     border-color: rgba(180, 76, 242, .34);
     color: #dcc2fb;
@@ -470,7 +470,7 @@ a:hover, a:focus {
 
 .f1-chip--near {
     border-color: rgba(34, 197, 94, .25);
-    color: #98cda9;
+    color: #88b496;
     background: rgba(34, 197, 94, .02);
 }
 
