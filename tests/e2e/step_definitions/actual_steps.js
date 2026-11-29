@@ -1,5 +1,5 @@
 const assert = require('assert');
-const {ctx, EVENTS, eventOf, codes, list, rowsOf, entityCounts} = require('./context');
+const {ctx, EVENTS, eventOf, codes, list, rowsOf, trophyCount} = require('./context');
 
 // Aktuális oldal (/#/actual): a hétvége eseménytáblái és összesítője. Az ellenőrző lépések maguk nyitják meg
 // az oldalt, kivéve az élő frissítésé, ahol épp az a lényeg, hogy újratöltés nélkül változzon.
@@ -133,7 +133,7 @@ Then('a pontok az Aktuális oldalon:', seePointsOnActual);
 Then('még nincs hétvégi összesítő és kupa', async () => {
     actualPage.open();
     I.dontSeeElement('#main-component .f1-board--summary');
-    assert.strictEqual((await entityCounts()).trophies, 0, 'még nincs kupa');
+    assert.strictEqual(await trophyCount(), 0, 'még nincs kupa');
 });
 
 Then('a hétvégi összesítő az Aktuális oldalon:', async table => {

@@ -15,5 +15,8 @@ framework:
         #app: cache.adapter.apcu
 
         # Namespaced pools use the above "app" backend by default
-        #pools:
-            #my.dedicated.cache: null
+        pools:
+            # Az élő frissítés revíziói (App\LiveUpdate\LiveRevisions). Saját pool: sem a FileCache::clearAll(),
+            # sem a ResultCache::deleteAll() nem üríti, csak a var/cache törlése (deploy).
+            live_revisions.cache:
+                adapter: cache.adapter.filesystem

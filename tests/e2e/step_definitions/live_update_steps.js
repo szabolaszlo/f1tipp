@@ -1,10 +1,11 @@
 const assert = require('assert');
-const {ctx, eventOf, codes, seed} = require('./context');
+const {ctx, eventOf, codes, list, seed} = require('./context');
 
 // Élő frissítés (assets/js/module_reload.js + classes/refresh/visibleInterval.js): a lap láthatósága, a kérések
-// számolása és a másik böngészőben (külön session, a nyitott oldal közben marad) történő admin eredményrögzítés.
+// számolása és a másik böngészőben (külön session, a nyitott oldal közben marad) történő admin módosítások.
 // A láthatóságot emuláljuk (E2eHelper: VISIBILITY_EMULATION), a kéréseket az E2eHelper naplózza.
-const {I, adminResultPage} = inject();
+// A modulok a csoportjaik revízióit figyelik (src/LiveUpdate/LiveRevisions.php), nem darabszámot.
+const {I, actualPage, adminPage, adminResultPage, seasonResetPage} = inject();
 
 const COUNTS = '/module/entity_counts';
 const HEARTBEAT = '/get_online_user';
@@ -88,4 +89,136 @@ Then('újratöltés nélkül a Kupák modulban {string} aranykupát kapott', nam
         xpath: `//*[@data-module-route="trophies"]//div[contains(concat(' ', normalize-space(@class), ' '), ' f1-row ')]`
             + `[.//*[contains(@class,'f1-trophy--gold')]][./div[contains(@class,'f1-name') and normalize-space()=${JSON.stringify(name)}]]`,
     }, 35);
+});
+
+// --- módosítás a darabszám változása nélkül (a revíziók nőnek: LiveRevisionListener, FileCache::clearAll())
+
+// a másik böngésző lépései előtt: a "pontosan egyszer" lépés innen számolja a modulok letöltését
+const markLiveSince = async () => {
+    ctx.liveSince = await I.now();
+};
+
+const inAdminBrowser = (username, steps) => session('admin-bongeszo', async () => {
+    await I.loginAs(username);
+    await steps();
+});
+
+When(/^egy másik böngészőben az admin (?:a|az) "([^"]+)" eredményét erre javítja: "([^"]+)"(?:, safety car: "([^"]+)")?$/, async (label, text, sc) => {
+    const resultId = ctx.results[eventOf(label).key];
+    assert.ok(resultId, `a seedben nincs eredmény ehhez: ${label}`);
+    await inAdminBrowser('e2e_admin', () => {
+        adminResultPage.openEdit(resultId);
+        adminResultPage.fill(codes(text), sc || undefined);
+        adminResultPage.save();
+        adminResultPage.seeSaved();
+    });
+});
+
+// a seed bajnokipont-sorainak id-ja a helyezés (src/E2e/E2eFixtures.php: POINT_TABLE)
+When('egy másik böngészőben a szuperadmin az {int}. helyezés bajnoki pontját átírja erre: {int}', async (place, points) => {
+    await inAdminBrowser('e2e_superadmin', () => {
+        adminPage.openEdit('ChampionshipPoint', place);
+        I.fillField('#ChampionshipPoint_points', points);
+        adminPage.saveAndReturn();
+    });
+});
+
+When('egy másik böngészőben a szuperadmin átnevezi a/az {string} eseményt erre: {string}', async (label, name) => {
+    const eventId = ctx.events[eventOf(label).key].id;
+    await inAdminBrowser('e2e_superadmin', () => {
+        adminPage.openEdit('Event', eventId);
+        I.fillField('#Event_name', name);
+        adminPage.saveAndReturn();
+    });
+});
+
+When('egy másik böngészőben a szuperadmin a/az {int}. üzenet szövegét átírja erre: {string}', async (id, text) => {
+    await inAdminBrowser('e2e_superadmin', () => {
+        adminPage.openEdit('Message', id);
+        I.fillField('#Message_content', text);
+        adminPage.saveAndReturn();
+    });
+});
+
+When('egy másik böngészőben az admin üríti a cache-t', async () => {
+    await markLiveSince();
+    await inAdminBrowser('e2e_admin', () => {
+        I.amOnPage('/admin/maintenance/cache_clear');
+        I.waitForElement('.alert-success');
+    });
+});
+
+When('egy másik böngészőben az admin újraszámolja az összes pontot', async () => {
+    await markLiveSince();
+    await inAdminBrowser('e2e_admin', () => {
+        I.amOnPage('/admin/maintenance/re_calculate_points');
+        I.waitForElement('.alert-success');
+    });
+});
+
+// tisztán DBAL-os írás (src/Season/SeasonReset.php): a revíziókat csak a végi FileCache::clearAll() növeli
+When('egy másik böngészőben a szuperadmin nullázza a szezont', async () => {
+    await markLiveSince();
+    await inAdminBrowser('e2e_superadmin', async () => {
+        seasonResetPage.open();
+        seasonResetPage.submitCode(await seasonResetPage.grabCode());
+        seasonResetPage.seeSuccess('Szezon nullázva:');
+    });
+});
+
+// mint deploy után a var/cache/prod törlése: a hiányzó revíziók az első lekérdezéskor újra létrejönnek
+When('a szerveren törlődnek az élő frissítés revíziói', async () => {
+    await markLiveSince();
+    await I.clearLiveRevisions();
+});
+
+Then('újratöltés nélkül a/az {string} tábla címe: {string}', (tag, title) => {
+    I.waitForElement(locate(actualPage.board(tag)).withDescendant(
+        `.//span[contains(@class,"f1-board__title") and normalize-space()=${JSON.stringify(title)}]`), 35);
+});
+
+// az oldalsáv VB tabellájának pontjai sorrendben (a nevek sorrendje holtversenynél nem számít); a nullázott
+// pont üres cella, ezt 0-nak olvassuk (mint a SidebarPage.standings())
+Then('újratöltés nélkül a VB tabella pontjai: {string}', points => {
+    I.waitForFunction(([expected]) => {
+        const rows = Array.from(document.querySelectorAll('.f1-aside .f1-row--user'));
+        return rows.length > 0 && rows.map(row => Number(row.querySelector('.f1-num--main').textContent.trim())).join(', ') === expected;
+    }, [list(points).map(Number).join(', ')], 35);
+});
+
+Then('minden élő modul újratöltődik', async () => {
+    const routes = await I.moduleRoutesOnPage();
+    assert.ok(routes.length >= 3, `csak ${routes.length} élő modul van a lapon: ${routes.join(', ')}`);
+    await I.waitForRequestsToEach(routes, ctx.liveSince, 35000);
+});
+
+// minden, a lapon lévő élő modul újratöltődik, de csak egyszer: utána a revíziók stabilak (nincs végtelen újratöltés)
+Then('minden élő modul pontosan egyszer töltődik újra', async () => {
+    const since = ctx.liveSince !== undefined ? ctx.liveSince : await I.now();
+    const routes = await I.moduleRoutesOnPage();
+    assert.ok(routes.length >= 3, `csak ${routes.length} élő modul van a lapon: ${routes.join(', ')}`);
+    await I.waitForRequestsToEach(routes, since, 35000);
+    const quietFrom = await I.now();
+    I.wait(7);
+    assert.ok(await I.requestsTo(COUNTS, quietFrom) >= 1, 'a nyugalmi idő alatt nem ment lekérdezés');
+    for (const route of routes) {
+        assert.strictEqual(await I.requestsTo(route, since), 1, `${route}: nem pontosan egyszer töltődött újra`);
+    }
+});
+
+// egy új tipp csak a bets csoportot növeli: a VB, a Kupák és az üzenőfal nem töltődhet újra (a lap megnyitása óta)
+Then('csak az Aktuális tábla töltődött újra', async () => {
+    const quietFrom = await I.now();
+    I.wait(INTERVAL_S + 1);
+    assert.ok(await I.requestsTo(COUNTS, quietFrom) >= 1, 'a várakozás alatt nem ment lekérdezés');
+    const routes = await I.moduleRoutesOnPage();
+    assert.ok(routes.includes('/module/messages/list'), `az üzenőfal is a lapon van: ${routes.join(', ')}`);
+    for (const route of routes) {
+        const loads = await I.requestsTo(route, 0);
+        if (route === '/module/actual_events_result') {
+            assert.ok(loads >= 1, 'az Aktuális tábla nem töltődött újra');
+        } else {
+            assert.strictEqual(loads, 0, `${route} újratöltődött, pedig csak egy tipp érkezett`);
+        }
+    }
 });

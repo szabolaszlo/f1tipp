@@ -156,12 +156,16 @@ Schema changes: every hand-written prod schema change not yet run on prod is col
   - e2e: `@season-summary`; design: `docs/superpowers/specs/2026-11-28-season-summary-design.md`
 - **Rules page:** Information id 23 (hard-coded in `Rules.vue`; never change the id).
 - **Team colors and driver–team mapping:** `config/packages/f1tipp_teams.yaml`. Matched by the 3-letter `Driver.short`; the order of the entries matters.
-- **Live updates:** `module_reload.js` polls `/module/entity_counts` every 3 s and reloads a `.reload-able-module` whose entity count changed.
-  - The server renders each module's starting `data-module-count` with `liveUpdateCount()` (`src/LiveUpdate/EntityCounts.php`), before the module's content. Never render `-1`: a change between page load and the first poll would be lost (the 2026-11-29 Chrome bug).
+- **Live updates:** `module_reload.js` polls `/module/entity_counts` every 3 s and reloads a `.reload-able-module` whose groups' revision sum changed.
+  - Four group revisions (`bets`, `results`, `trophies`, `messages`; ms timestamps, `max(now, previous + 1)`) in their own pool `live_revisions.cache` (`src/LiveUpdate/LiveRevisions.php`). The poll runs no data query (no COUNT; for logged-in users only the usual session user refresh). The endpoint name and keys date from the old row counts; the JS doesn't care.
+  - Bumped by `LiveRevisionListener` after every Doctrine flush (entity → group map in the class), and once more on `kernel.terminate` / `console.terminate` (the flush may sit inside an outer transaction, and caches are still cleared after it), and by `FileCache::clearAll()` (all groups). So edits that keep the row count (a corrected result, new championship points) refresh open pages too.
+  - Discipline: a write that bypasses Doctrine (DBAL, raw SQL, DQL update/delete) must end with `FileCache::clearAll()` (or `AppCacheFlusher`), or open pages miss it. The Caching rule already demands this.
+  - Neither `FileCache::clearAll()` nor `ResultCache::deleteAll()` empties the pool; deleting `var/cache/<env>` does (deploy, admin "Cache ürítése"): the missing revisions are recreated on the next poll and every open page reloads once.
+  - The server renders each module's starting `data-module-count` with `liveUpdateCount()` (the revision sum), before the module's content. Never render `-1`: a change between page load and the first poll would be lost (the 2026-11-29 Chrome bug).
   - The new count is stored only after a successful reload, so a failed one is retried on the next poll.
   - Every poller runs on `visibleInterval`: nothing runs on hidden tabs, and the poll fires at once when the tab becomes visible again.
   - `/get_online_user` (every 20 s) doubles as the online heartbeat. It pauses on hidden tabs by decision (2026-11-29): a user whose tab is in the background counts as offline.
-  - e2e: `@live`. Headless Chromium never hides a tab, so the steps emulate `visibilityState`.
+  - e2e: `@live`. Headless Chromium never hides a tab, so the steps emulate `visibilityState`. Design: `docs/superpowers/specs/2026-11-29-live-update-revisions-design.md`
 - **Admin:** `/admin` needs ROLE_ADMIN. Every CRUD except Results needs ROLE_SUPER_ADMIN (`setEntityPermission`).
   - Maintenance menu: point recalculation, cache clear.
 

@@ -220,6 +220,36 @@ class E2eHelper extends Helper {
         throw new Error(`nem ment kérés ide: ${path} ${timeoutMs} ms alatt`);
     }
 
+    /**
+     * Az élő frissítés revízióinak törlése a szerveren (mint deploy után a var/cache/prod törlése).
+     * A cache:pool:clear nem JSON-t ír ki, ezért nem a _console()-on megy.
+     */
+    async clearLiveRevisions() {
+        execFileSync('docker', [...CONSOLE, 'cache:pool:clear', 'live_revisions.cache', '--env=e2e'], {
+            cwd: REPO_ROOT,
+            stdio: ['ignore', 'ignore', 'pipe'],
+            timeout: 120000,
+        });
+    }
+
+    /** a nyitott lap élő moduljainak letöltési útvonalai (/module/<data-module-route>) */
+    async moduleRoutesOnPage() {
+        return this.pw.page.evaluate(() => Array.from(document.querySelectorAll('.reload-able-module'))
+            .map(m => '/module/' + m.getAttribute('data-module-route')));
+    }
+
+    /** megvárja, hogy mindegyik útvonalra menjen legalább egy kérés a megadott időpont óta */
+    async waitForRequestsToEach(paths, since, timeoutMs) {
+        const missing = () => paths.filter(path => !this.requestLog.some(r => r.path === path && r.at >= since));
+        const deadline = Date.now() + timeoutMs;
+        while (missing().length && Date.now() < deadline) {
+            await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        if (missing().length) {
+            throw new Error(`nem ment kérés ide ${timeoutMs} ms alatt: ${missing().join(', ')}`);
+        }
+    }
+
     async seeNoConsoleErrors() {
         if (this.problems.length) {
             throw new Error(`Browser problems:\n  ${this.problems.join('\n  ')}`);

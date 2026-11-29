@@ -82,6 +82,7 @@ const currentSeasonYear = async () => {
     return Number(Object.values(events).sort().pop().slice(0, 4));
 };
 
-const entityCounts = () => I.executeScript(() => fetch('/module/entity_counts').then(r => r.json()));
+/** a kiosztott kupák száma az adatbázisban (app:e2e:counts; a /module/entity_counts már revíziókat ad, nem darabszámot) */
+const trophyCount = async () => (await I.dbCounts()).tables.trophy;
 
-module.exports = {ctx, EVENTS, TROPHIES, DRIVER_IDS, eventOf, codes, list, rowsOf, usernameOf, userIdOf, loginAs, seed, yearOf, currentSeasonYear, entityCounts};
+module.exports = {ctx, EVENTS, TROPHIES, DRIVER_IDS, eventOf, codes, list, rowsOf, usernameOf, userIdOf, loginAs, seed, yearOf, currentSeasonYear, trophyCount};

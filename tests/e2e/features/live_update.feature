@@ -1,9 +1,11 @@
 # language: hu
 @live
 Jellemző: Élő frissítés
-  A nyitott oldal (assets/js/module_reload.js) 3 mp-enként lekéri az entitásszámokat, és ha egy modulé változott,
-  oldal-újratöltés nélkül újratölti a modult. A modul kiinduló számát a szerver rendereli a tartalommal együtt, így
-  a betöltés és az első lekérdezés között történt változás sem vész el. Rejtett lapon nem kérdez (az online jelző sem),
+  A nyitott oldal (assets/js/module_reload.js) 3 mp-enként lekéri az adatcsoportok (bets, results, trophies, messages)
+  revízióit, és ha egy modul csoportjaié változott, oldal-újratöltés nélkül újratölti a modult. A revízió minden
+  létrehozáskor, módosításkor és törléskor nő (Doctrine-figyelő), és minden cache-ürítéskor is (FileCache::clearAll()),
+  így a darabszámot nem változtató módosítás (pl. eredményjavítás) is látszik. A modul kiinduló értékét a szerver
+  rendereli a tartalommal együtt, így a betöltés és az első lekérdezés között történt változás sem vész el. Rejtett lapon nem kérdez (az online jelző sem),
   láthatóvá váláskor azonnal kérdez. Egy elbukott modul-letöltést a következő lekérdezés újra megpróbál.
   Egy másik user (külön böngésző-session) ír / tippel / eredményt rögzít, nekünk újratöltés nélkül kell látnunk.
 
@@ -79,5 +81,94 @@ Jellemző: Élő frissítés
     És egy másik böngészőben az admin rögzíti a "Futam" eredményét: "VER NOR LEC PIA HAM RUS SAI ALO GAS ALB", safety car: "Igen"
     Akkor újratöltés nélkül a VB tabella élén "E2E User1" áll 15 ponttal
     És újratöltés nélkül a Kupák modulban "E2E User1" aranykupát kapott
+    És nem volt szerverhiba
+    És nincs böngészőhiba
+
+  # Módosítás, ami nem változtat darabszámot: a darabszámos figyelés ezeket nem vette észre.
+  # A javított időmérő eredményt E2E User2 tippelte pontosan: a hétvégét ő nyeri (73 > 64, weekend.feature).
+  Forgatókönyv: Az admin kijavítja az eredményt: a VB tabella újratöltés nélkül frissül
+    Amennyiben lezajlott hétvége van eredményekkel
+    Ha vendégként megnyitja az Aktuális oldalt
+    Akkor újratöltés nélkül a VB tabella élén "E2E User1" áll 15 ponttal
+    Ha egy másik böngészőben az admin az "Időmérő" eredményét erre javítja: "NOR VER LEC PIA HAM RUS SAI ALO GAS ALB"
+    Akkor újratöltés nélkül a VB tabella élén "E2E User2" áll 15 ponttal
+    És nem volt szerverhiba
+    És nincs böngészőhiba
+
+  Forgatókönyv: A szuperadmin átírja a bajnoki pontokat: a VB tabella újratöltés nélkül frissül
+    Amennyiben lezajlott hétvége van eredményekkel
+    Ha vendégként megnyitja az Aktuális oldalt
+    Akkor újratöltés nélkül a VB tabella élén "E2E User1" áll 15 ponttal
+    Ha egy másik böngészőben a szuperadmin az 1. helyezés bajnoki pontját átírja erre: 25
+    Akkor újratöltés nélkül a VB tabella élén "E2E User1" áll 25 ponttal
+    És nem volt szerverhiba
+    És nincs böngészőhiba
+
+  Forgatókönyv: A szuperadmin átnevezi az időmérőt: az Aktuális tábla címe újratöltés nélkül frissül
+    Amennyiben nyitott hétvége van
+    Ha vendégként megnyitja az Aktuális oldalt
+    Akkor az "IDŐMÉRŐ" tábla címe: "E2E Nagydíj"
+    Ha egy másik böngészőben a szuperadmin átnevezi az "Időmérő" eseményt erre: "E2E Átnevezett Időmérő"
+    Akkor újratöltés nélkül az "IDŐMÉRŐ" tábla címe: "E2E Átnevezett Időmérő"
+    És nem volt szerverhiba
+    És nincs böngészőhiba
+
+  Forgatókönyv: A szuperadmin átír egy üzenetet: az üzenőfalon újratöltés nélkül az új szöveg látszik
+    Amennyiben nyitott hétvége van, az üzenőfalon több mint 100 régi üzenettel
+    És "E2E User1" belép
+    Ha egy másik böngészőben a szuperadmin a 105. üzenet szövegét átírja erre: "Átírt üzenet"
+    Akkor újratöltés nélkül megjelenik az üzenőfalon: "Átírt üzenet"
+    És nem volt szerverhiba
+    És nincs böngészőhiba
+
+  # a Doctrine-t megkerülő írások (újraszámolás, szezonváltás, …) mind cache-ürítéssel zárulnak: az is frissít
+  Forgatókönyv: Cache-ürítés után minden élő modul pontosan egyszer töltődik újra
+    Amennyiben nyitott hétvége van, az üzenőfalon több mint 100 régi üzenettel
+    És "E2E User1" belép
+    Ha megnyitja az Aktuális oldalt
+    És egy másik böngészőben az admin üríti a cache-t
+    Akkor minden élő modul pontosan egyszer töltődik újra
+    És nem volt szerverhiba
+    És nincs böngészőhiba
+
+  # a teljes újraszámolás raw SQL-lel nulláz, majd újraszámol: a nyitott lap frissít, és a tartalom ugyanaz marad
+  Forgatókönyv: Teljes pontújraszámolás után a nyitott lap frissül, és a tartalom helyes
+    Amennyiben lezajlott hétvége van eredményekkel
+    Ha vendégként megnyitja az Aktuális oldalt
+    Akkor újratöltés nélkül a VB tabella élén "E2E User1" áll 15 ponttal
+    Ha egy másik böngészőben az admin újraszámolja az összes pontot
+    Akkor minden élő modul újratöltődik
+    És újratöltés nélkül a VB tabella élén "E2E User1" áll 15 ponttal
+    És újratöltés nélkül a Kupák modulban "E2E User1" aranykupát kapott
+    És nem volt szerverhiba
+    És nincs böngészőhiba
+
+  # a szezonváltás tisztán DBAL-lal ír (nincs Doctrine-flush): csak a végi cache-ürítés növeli a revíziókat
+  Forgatókönyv: Szezonváltás után a nyitott lap VB tabellája újratöltés nélkül kiürül
+    Amennyiben a tavalyi szezon lezárult, az összesítője mentve
+    Ha vendégként megnyitja az Aktuális oldalt
+    Akkor újratöltés nélkül a VB tabella pontjai: "26, 26, 18"
+    Ha egy másik böngészőben a szuperadmin nullázza a szezont
+    Akkor újratöltés nélkül a VB tabella pontjai: "0, 0, 0"
+    És nem volt szerverhiba
+    És nincs böngészőhiba
+
+  # a belépés, az online jelző és a tipp nem érinti a VB-t, a Kupákat és az üzenőfalat
+  Forgatókönyv: Egy új tipp után csak az Aktuális tábla töltődik újra
+    Amennyiben nyitott hétvége van, az üzenőfalon több mint 100 régi üzenettel
+    És "E2E User1" belép
+    Ha megnyitja az Aktuális oldalt
+    És egy másik böngészőben "E2E User2" leadja az időmérő tippjét: "VER NOR LEC PIA HAM RUS SAI ALO GAS ALB"
+    Akkor újratöltés nélkül megjelenik az "IDŐMÉRŐ" táblán: "Tippesek: E2E User2"
+    És csak az Aktuális tábla töltődött újra
+    És nem volt szerverhiba
+    És nincs böngészőhiba
+
+  # deploy után a var/cache/prod törlése a revíziókat is viszi: minden nyitott lap egyszer újratölt, utána nyugalom
+  Forgatókönyv: Hiányzó revíziók: a nyitott lap egyszer újratölt, utána nem
+    Amennyiben nyitott hétvége van
+    Ha vendégként megnyitja az Aktuális oldalt
+    És a szerveren törlődnek az élő frissítés revíziói
+    Akkor minden élő modul pontosan egyszer töltődik újra
     És nem volt szerverhiba
     És nincs böngészőhiba

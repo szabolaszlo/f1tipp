@@ -2,7 +2,7 @@
 
 namespace App\Twig;
 
-use App\LiveUpdate\EntityCounts;
+use App\LiveUpdate\LiveRevisions;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
@@ -50,7 +50,7 @@ class AppExtension extends AbstractExtension
             // élő frissítés: a modul data-module-count kiinduló értéke, a modul tartalma ELŐTT kell kiértékelni
             new TwigFunction(
                 'liveUpdateCount',
-                [EntityCounts::class, 'sum'])
+                [LiveRevisions::class, 'sum'])
         ];
     }
 }

@@ -1,9 +1,10 @@
 import visibleInterval from './classes/refresh/visibleInterval';
 
 /**
- * Élő frissítés: a nyitott oldal 3 s-onként lekéri az entitások darabszámát (/module/entity_counts), és újratölti
- * azt a .reload-able-module blokkot, amelynek entitásai (data-module-entities) összesen mást adnak, mint amit a blokk
- * utoljára látott (data-module-count).
+ * Élő frissítés: a nyitott oldal 3 s-onként lekéri az adatcsoportok revízióit (/module/entity_counts; a név a
+ * darabszámos időkből maradt), és újratölti azt a .reload-able-module blokkot, amelynek csoportjai
+ * (data-module-entities) összesen mást adnak, mint amit a blokk utoljára látott (data-module-count). A revíziók
+ * minden létrehozáskor, módosításkor, törléskor és cache-ürítéskor nőnek (src/LiveUpdate/LiveRevisions.php).
  *
  * - A kiinduló data-module-count-ot a szerver rendereli a blokk tartalmával együtt (Twig: liveUpdateCount()), így
  *   a betöltés és az első lekérdezés között történt változás sem vész el (pl. ha a lap rögtön háttérbe kerül).

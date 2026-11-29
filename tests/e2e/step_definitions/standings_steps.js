@@ -1,5 +1,5 @@
 const assert = require('assert');
-const {TROPHIES, list, rowsOf, entityCounts} = require('./context');
+const {TROPHIES, list, rowsOf, trophyCount} = require('./context');
 
 // Eredmények oldal (hétvégénként összesítő + eseménytáblák), oldalsáv VB tabella + rekordok + Kupák modul,
 // Trófeák oldal. A táblázatok oszlopnevei határozzák meg, mit ellenőrzünk.
@@ -187,5 +187,5 @@ Then('a Trófeák oldal kupatáblája:', async table => {
 });
 
 Then('a hétvégén pontosan {int} kupát osztottak ki', async count => {
-    assert.strictEqual((await entityCounts()).trophies, count);
+    assert.strictEqual(await trophyCount(), count);
 });
