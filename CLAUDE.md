@@ -131,7 +131,10 @@ Schema changes: every hand-written prod schema change not yet run on prod is col
 ## Production Cron Jobs
 
 - `/cron/collect_feeds` - Refresh f1vilag.hu news feed (every 15 min). Since 2026-11 the RSS carries no cover image: it comes from the WordPress REST API (`WordPressFeaturedImages`, post id from the RSS `guid`), with the description's `<img>` as fallback. Already stored rows get their title, lead and (non-empty) image refreshed. In e2e the feed and the API are read from `var/e2e-feed/` files written by the `feed*` scenarios (`E2eFeed`, `E2eFeedFetcher`)
-- `/cron/championship_result_cache_warmer` - Refresh championship results from RapidAPI into FileCache (every 15 min); lives in `src/Controller/Module/ResultsOfChampionshipController.php`, needs `RAPIDAPI_KEY` (not set locally), season = current year with fallback to the previous one before the first race
+- `/cron/championship_result_cache_warmer` - Refresh the sidebar driver/constructor standings from RapidAPI (every 15 min); needs `RAPIDAPI_KEY` (not set locally), season = current year with fallback to the previous one before the first race
+  - **Only the cron calls RapidAPI** (`ChampionshipStandingsUpdater` behind `ChampionshipApiFetcher`, `src/Championship/`); on any API error it answers 503 and keeps the stored standings. The widget (`/module/championship_result`, every page) only reads the store and never calls an external API: an empty store answers 200 `available: false` ("nem elérhető"). Before 2026-11-30 an empty cache made every page view call RapidAPI (6 s per request when the API was down).
+  - The standings live in their own store (`ChampionshipStandingsStore`, `var/cache/championship`, outside the kernel cache dir), not in the FileCache: no cache clear (`FileCache::clearAll()`, admin "Cache ürítése", deploy) deletes them. An empty store takes over the old FileCache key `result_of_championship` once (deploy transition; removable in the 2027 season).
+  - e2e: `@championship`; RapidAPI comes from `var/e2e-championship/` files and every call is logged (`E2eChampionshipFetcher`); `app:e2e:championship store|api|calls` sets the state. Design: `docs/superpowers/specs/2026-11-30-championship-standings-cron-only-design.md`
 
 ## Domain rules
 
@@ -176,7 +179,7 @@ Schema changes: every hand-written prod schema change not yet run on prod is col
 
 - **Three layers:**
   - the Doctrine second-level cache on every entity (`NONSTRICT_READ_WRITE`);
-  - `FileCache` (rendered heavy modules, keys built from row counts);
+  - `FileCache` (rendered heavy modules, keys built from row counts; the RapidAPI standings are not here but in `ChampionshipStandingsStore`);
   - `ResultCache` (`cache.app`).
 - Admin saves clear everything through `EasyAdminSubscriber`.
 - Any write outside it (DBAL or raw SQL) must clear all three itself: `$em->getCache()->evict*Regions()`, `FileCache::clearAll()`, `ResultCache::deleteAll()`.
