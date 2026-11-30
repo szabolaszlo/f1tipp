@@ -17,7 +17,7 @@
 ## Global Constraints
 
 - A látogatói kérés (`/module/championship_result`, bármely oldal) **soha** nem hív külső API-t; RapidAPI-t csak a `/cron/championship_result_cache_warmer` hív.
-- Tároló mappa: élesben `%kernel.project_dir%/var/cache/championship`, e2e-ben `%kernel.cache_dir%/championship`. A `FileCache::clearAll()` és a `var/cache/<env>` törlése nem érinti.
+- Tároló mappa: élesben `%kernel.project_dir%/var/cache/championship`, e2e-ben `%kernel.project_dir%/var/cache/championship-e2e`; mindkettő a kernel cache-könyvtárán kívül. A `FileCache::clearAll()`, a `var/cache/<env>` törlése és az admin „Cache ürítése” nem érinti.
 - Átállás: üres tárolónál egyszer átveszi a régi FileCache-kulcsot (`result_of_championship`), ha az nem üres.
 - Widget-válasz üres tárolónál: HTTP 200, `{"id": "resultsOfChampionship", "available": false}`; egyébként a mostani adat + csapatszínek + `"available": true`.
 - Cron: siker → 200 `OK`; bármilyen hiba → 503 `RapidAPI error`, a tároló érintetlen.
@@ -41,7 +41,7 @@
 **Files:**
 - Create: `src/Championship/ChampionshipStandingsStore.php`
 - Modify: `config/services.yaml` (`parameters`: `app.championship_dir: '%kernel.project_dir%/var/cache/championship'`, megjegyzéssel)
-- Modify: `config/services_e2e.yaml` (`app.championship_dir: '%kernel.cache_dir%/championship'`)
+- Modify: `config/services_e2e.yaml` (`app.championship_dir: '%kernel.project_dir%/var/cache/championship-e2e'`; nem a kernel cache-könyvtárában, mert azt az admin „Cache ürítése” törli)
 - Test: `tests/Unit/Championship/ChampionshipStandingsStoreTest.php`
 
 **Interfaces:**
@@ -233,3 +233,9 @@
 - [ ] **Step 2: Teljes e2e** (egyedüli futásként). `npm run dev && npm run e2e`, és a várt eredmény: mind zöld, az `@live` is.
 - [ ] **Step 3: Kézi ellenőrzés lokálisan.** Ürítsd a `var/cache/championship`-et, nyisd meg a http://127.0.0.1:8000/ oldalt: a widget a „nem elérhető” szöveget mutatja, és a válasz azonnali (curl: `/module/championship_result` < 100 ms, 200).
 - [ ] **Step 4: Commit.** `Document the cron-only championship standings`
+
+## Eltérések az eredeti tervtől
+
+| Dátum | Eredetileg | Most | Miért |
+|---|---|---|---|
+| 2026-11-30 | e2e tárolómappa: `%kernel.cache_dir%/championship` (Global Constraints, Task 1) | `%kernel.project_dir%/var/cache/championship-e2e` | Az admin „Cache ürítése” (`ClearCacheController`) a kernel cache-könyvtárát törli, így a tároló vele együtt elveszett volna, és a „cache-ürítés után is megmarad” e2e forgatókönyv nem az éles viselkedést tesztelte volna. A megvalósítás közben derült ki; a code review is megerősítette. |
