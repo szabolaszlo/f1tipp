@@ -7,6 +7,13 @@
       </div>
       <div class="f1-board__note">{{ $t('general.errorOnComponentLoad') }} – {{ errorMessage }}</div>
     </div>
+    <div v-else-if="!loading && data.available === false" class="f1-board">
+      <div class="f1-board__head">
+        <span class="f1-board__tag">F1</span>
+        <span class="f1-board__title">{{ $t("championshipResult.title") }}</span>
+      </div>
+      <div class="f1-board__note f1-board__note--unavailable">{{ $t('championshipResult.unavailable') }}</div>
+    </div>
     <div v-else-if="loading" class="f1-board">
       <div class="f1-board__head">
         <span class="f1-board__tag">F1</span>
@@ -103,8 +110,8 @@ export default {
             this.data = response.data;
             this.errorMessage = '';
             this.loading = false;
-            // csak sikeres első betöltés után frissítünk: üres szerver-cache-nél minden kérés
-            // RapidAPI-hívást indítana, azt nem akarjuk percenként, kliensenként
+            // csak sikeres első betöltés után frissítünk. A szerver soha nem hív RapidAPI-t (csak a cron), ezért
+            // a "nem elérhető" válasz (available: false) után is kérdezünk: a cron után magától megjelenik az állás
             if (!this.stopRefresh) {
               this.stopRefresh = visibleInterval(() => this.loadResult(), REFRESH_INTERVAL_MS);
             }
