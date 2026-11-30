@@ -162,11 +162,22 @@ class ChampionshipStandingsUpdaterTest extends TestCase
         self::assertSame(self::OLD, $this->store->get());
     }
 
-    public function test_missing_response_list_saves_nothing(): void
+    /** "errors" mező nélkül, hogy ne az "errors"-ellenőrzés utasítsa el */
+    public static function invalidResponseLists(): array
     {
-        $ok = $this->updater([self::drivers(2026) => '{"errors":{"token":"invalid"}}', self::teams(2026) => self::TEAMS])->refresh(2026);
+        return [
+            'nincs response' => ['{"get":"rankings/drivers","results":0}'],
+            'a response nem lista' => ['{"response":"unavailable"}'],
+        ];
+    }
+
+    /** @dataProvider invalidResponseLists */
+    public function test_missing_response_list_saves_nothing(string $body): void
+    {
+        $ok = $this->updater([self::drivers(2026) => $body, self::teams(2026) => self::TEAMS])->refresh(2026);
 
         self::assertFalse($ok);
         self::assertSame(self::OLD, $this->store->get());
+        self::assertSame([self::drivers(2026)], $this->calls);
     }
 }

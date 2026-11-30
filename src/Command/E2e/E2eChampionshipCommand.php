@@ -13,11 +13,14 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * E2E: a pilóta-VB tároló és a fájlos RapidAPI állapota (App\E2e\E2eChampionship), illetve a RapidAPI-hívások
  * naplója. Az utolsó kimeneti sor JSON (a CodeceptJS E2eHelper ezt olvassa).
- *   app:e2e:championship store <default|empty|legacy>
- *   app:e2e:championship api <ok|preseason|down|garbage|no-response|drivers-only>
+ *   app:e2e:championship store <default|empty|legacy|readonly>
+ *   app:e2e:championship api <ok|preseason|down|garbage|no-response|quota|drivers-only|empty-teams>
  *   app:e2e:championship calls
+ *
+ * A leírás az #[AsCommand]-ban van, nem a configure()-ban: így a "list"/"help" nem példányosítja a parancsot
+ * (LazyCommand), és nem hozza létre rootként a var/cache/championship mappát egy "docker exec ... bin/console list"-tel.
  */
-#[AsCommand(name: 'app:e2e:championship')]
+#[AsCommand(name: 'app:e2e:championship', description: 'E2E only: set the championship standings store / file-based RapidAPI state, or list the API calls')]
 class E2eChampionshipCommand extends Command
 {
     public function __construct(
@@ -30,9 +33,8 @@ class E2eChampionshipCommand extends Command
 
     protected function configure(): void
     {
-        $this->setDescription('E2E only: set the championship standings store / file-based RapidAPI state, or list the API calls')
-            ->addArgument('action', InputArgument::REQUIRED, 'store | api | calls')
-            ->addArgument('state', InputArgument::OPTIONAL, 'store: default|empty|legacy; api: ok|preseason|down|garbage|no-response|drivers-only');
+        $this->addArgument('action', InputArgument::REQUIRED, 'store | api | calls')
+            ->addArgument('state', InputArgument::OPTIONAL, 'store: ' . implode('|', E2eChampionship::STORE_STATES) . '; api: ' . implode('|', E2eChampionship::API_STATES));
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int

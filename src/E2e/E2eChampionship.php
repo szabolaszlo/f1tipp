@@ -71,7 +71,8 @@ class E2eChampionship
             ],
             'down' => [],
             'garbage' => ["drivers-$year.json" => '<html><body>502 Bad Gateway</body></html>', "teams-$year.json" => $currentTeams],
-            'no-response' => ["drivers-$year.json" => '{"errors":{"token":"invalid"}}', "teams-$year.json" => $currentTeams],
+            // "errors" nélkül, hogy a hiányzó listát magát ellenőrizze (a kitöltött "errors" a "quota" állapot)
+            'no-response' => ["drivers-$year.json" => '{"get":"rankings/drivers","results":0}', "teams-$year.json" => $currentTeams],
             // a RapidAPI (api-sports) kvóta- és kulcshibája: üres lista, a hiba az "errors" mezőben
             'quota' => [
                 "drivers-$year.json" => self::QUOTA_ERROR,
@@ -105,6 +106,11 @@ class E2eChampionship
         $this->setWritable(false);
     }
 
+    /**
+     * Csak a tároló mappáját és az első szintű almappáit (FilesystemAdapter: "@") teszi írásvédetté: az adapter ott
+     * hozza létre az ideiglenes fájlt, ezért az írás elbukik. Ha egy Symfony-frissítés ezt megváltoztatja, a
+     * "readonly" forgatókönyv hangosan elbukik (a cron OK-t ad), nem csendben megy át.
+     */
     private function setWritable(bool $writable): void
     {
         if (!is_dir($this->championshipDir)) {

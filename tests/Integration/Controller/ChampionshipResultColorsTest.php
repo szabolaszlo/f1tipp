@@ -110,6 +110,11 @@ class ChampionshipResultColorsTest extends WebTestCase
      * Adaptert szándékosan nem példányosít: a FilesystemAdapter konstruktora létrehozná a mappát, a phpunit pedig
      * root-ként fut, így a php-fpm (www-data) utána nem tudna beleírni.
      */
+    /**
+     * A közös var/cache/championship minden fájlja, és a var/cache/file-cache-ből csak a régi kulcs fájlja: a
+     * file-cache többi fájlját egy nyitott dev fül (online-jelzés, modulok) a teszt alatt is írhatja.
+     * Csak olvas, mappát nem hoz létre (a docker exec rootként futna).
+     */
     private function sharedState(): array
     {
         $root = static::getContainer()->getParameter('kernel.project_dir') . '/var/cache';
@@ -121,12 +126,29 @@ class ChampionshipResultColorsTest extends WebTestCase
             }
             $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root . '/' . $dir, \FilesystemIterator::SKIP_DOTS));
             foreach ($iterator as $file) {
+                if ($dir === 'file-cache' && !self::isLegacyKeyFile($file->getPathname())) {
+                    continue;
+                }
                 $files[$file->getPathname()] = $file->getMTime();
             }
         }
         ksort($files);
 
         return $files;
+    }
+
+    /** a FilesystemAdapter fájljának 2. sora a kulcs */
+    private static function isLegacyKeyFile(string $path): bool
+    {
+        $handle = @fopen($path, 'r');
+        if ($handle === false) {
+            return false;
+        }
+        fgets($handle);
+        $key = rtrim((string) fgets($handle), "\n");
+        fclose($handle);
+
+        return rawurldecode($key) === ChampionshipStandingsStore::LEGACY_FILE_CACHE_KEY;
     }
 
     protected function tearDown(): void
