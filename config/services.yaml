@@ -60,6 +60,12 @@ services:
     arguments:
       $championshipDir: '%app.championship_dir%'
 
+  # a pilóta-VB forrás (RapidAPI); csak a cron hívja. Az e2e környezet a services_e2e.yaml-ben fájlra cseréli
+  App\Championship\ChampionshipApiFetcher: '@App\Championship\RapidApiFetcher'
+  App\Championship\RapidApiFetcher:
+    arguments:
+      $apiKey: '%env(default::RAPIDAPI_KEY)%'
+
   App\Display\TeamColorProvider:
     arguments:
       $teams: '%f1tipp.teams%'
