@@ -17,6 +17,7 @@ exports.config = {
             './step_definitions/season_summary_steps.js',
             './step_definitions/feed_steps.js',
             './step_definitions/live_update_steps.js',
+            './step_definitions/championship_steps.js',
         ],
     },
     output: './output',
@@ -50,6 +51,7 @@ exports.config = {
         seasonResetPage: './pages/SeasonResetPage.js',
         seasonSummaryPage: './pages/SeasonSummaryPage.js',
         adminSeasonSummaryPage: './pages/AdminSeasonSummaryPage.js',
+        championshipPage: './pages/ChampionshipPage.js',
     },
     plugins: {
         screenshotOnFail: {enabled: true},

@@ -71,6 +71,7 @@ class E2eFixtures
         FileCache $fileCache,
         string $kernelEnv,
         private readonly ChampionshipStandingsStore $championshipStore,
+        private readonly E2eChampionshipFetcher $championshipFetcher,
     ) {
         $this->em = $em;
         $this->fileCache = $fileCache;
@@ -151,7 +152,7 @@ class E2eFixtures
 
     /**
      * Minden cache ürítése (Doctrine result + second-level, FileCache), és a pilóta-VB tárolóba az alapállás
-     * (a widget csak a tárolóból olvas, RapidAPI-t a látogató kérése nem hív).
+     * (a widget csak a tárolóból olvas, RapidAPI-t a látogató kérése nem hív), a fájlos RapidAPI alaphelyzetbe.
      */
     public function clearCaches(): void
     {
@@ -168,6 +169,8 @@ class E2eFixtures
 
         $this->fileCache->clearAll();
         $this->championshipStore->save(self::championshipStandings());
+        // a fájlos RapidAPI: elérhetetlen, nulla hívással (a forgatókönyv az app:e2e:championship api-val állítja)
+        $this->championshipFetcher->reset();
     }
 
     /** e2e kernel-környezet ÉS _e2e végű adatbázis – különben kivétel, mielőtt bármit törölnénk */
@@ -177,7 +180,8 @@ class E2eFixtures
         E2eGuard::assertE2eDatabase($this->em->getConnection()->getParams()['dbname'] ?? null);
     }
 
-    private static function championshipStandings(): array
+    /** a pilóta-VB alapállása (championship_standings.feature: Verstappen 300, McLaren 500) */
+    public static function championshipStandings(): array
     {
         $driver = fn (int $position, int $points, int $wins, string $given, string $family, string $code) => [
             'position' => $position,

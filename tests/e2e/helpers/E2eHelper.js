@@ -129,6 +129,24 @@ class E2eHelper extends Helper {
     }
 
     /**
+     * A pilóta-VB tároló / fájlos RapidAPI állapota, vagy a RapidAPI-hívások naplója (app:e2e:championship).
+     * @returns {Promise<{calls: string[]}>}
+     */
+    async championshipState(...args) {
+        return this._console(['app:e2e:championship', ...args]);
+    }
+
+    /**
+     * Közvetlen HTTP GET a böngészőn kívül (Node fetch), pl. egy cron-URL. Nem a lap kérése, így a várt 5xx
+     * (cron: 503) nem kerül a szerverhibák közé; a hívó a státuszt maga ellenőrzi.
+     * @returns {Promise<{status: number, body: string}>}
+     */
+    async httpGet(path) {
+        const response = await fetch(new URL(path, this.baseUrl));
+        return {status: response.status, body: await response.text()};
+    }
+
+    /**
      * Belépés a /login JSON végponton (a Login UI-t a login_test nyomkodja végig).
      *
      * Felhasználóváltás előtt elnavigálunk a nyitott oldalról: a pollingjai (app.js: /get_online_user,

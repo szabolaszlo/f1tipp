@@ -95,3 +95,9 @@ services:
   App\E2e\E2eFeedFetcher:
     arguments:
       $dir: '%kernel.project_dir%/var/e2e-feed'
+  App\E2e\E2eChampionshipFetcher:
+    arguments:
+      $dir: '%kernel.project_dir%/var/e2e-championship'
+  App\Command\E2e\E2eChampionshipCommand:
+    arguments:
+      $kernelEnv: '%kernel.environment%'

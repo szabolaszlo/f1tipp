@@ -1,0 +1,83 @@
+<?php
+
+namespace App\E2e;
+
+use App\Cache\FileCache;
+use App\Championship\ChampionshipStandingsStore;
+
+/**
+ * E2E pilóta-VB állapotok (championship_standings.feature): a tároló tartalma és a RapidAPI fájlból adott válasza.
+ * Az alapállást (Verstappen 300, McLaren 500) minden seed az E2eFixtures::clearCaches()-ben írja a tárolóba.
+ */
+class E2eChampionship
+{
+    public const STORE_STATES = ['default', 'empty', 'legacy'];
+    public const API_STATES = ['ok', 'preseason', 'down', 'garbage', 'no-response', 'drivers-only'];
+
+    public function __construct(
+        private readonly ChampionshipStandingsStore $store,
+        private readonly FileCache $fileCache,
+        private readonly E2eChampionshipFetcher $fetcher,
+    ) {
+    }
+
+    /** legacy: üres tároló, az alapállás a régi FileCache-kulcson (deploy előtti állapot) */
+    public function store(string $state): void
+    {
+        match ($state) {
+            'default' => $this->store->save(E2eFixtures::championshipStandings()),
+            'empty' => $this->empty(),
+            'legacy' => $this->legacy(),
+            default => throw new \InvalidArgumentException(sprintf('Unknown store state "%s". Valid: %s', $state, implode(', ', self::STORE_STATES))),
+        };
+    }
+
+    public function api(string $state, int $year): void
+    {
+        $drivers = fn (array $rows) => json_encode(['response' => array_map(fn (array $r) => [
+            'position' => $r[0], 'points' => $r[1], 'wins' => $r[2],
+            'driver' => ['id' => $r[0], 'name' => $r[3], 'abbr' => $r[4], 'number' => $r[0], 'image' => ''],
+        ], $rows)], JSON_THROW_ON_ERROR);
+        $teams = fn (array $rows) => json_encode(['response' => array_map(fn (array $r) => [
+            'position' => $r[0], 'points' => $r[1], 'team' => ['name' => $r[2]],
+        ], $rows)], JSON_THROW_ON_ERROR);
+
+        $current = $drivers([[1, 320, 7, 'Lando Norris', 'NOR'], [2, 300, 6, 'Max Verstappen', 'VER']]);
+        $currentTeams = $teams([[1, 610, 'McLaren Racing'], [2, 400, 'Red Bull Racing']]);
+
+        $files = match ($state) {
+            'ok' => ["drivers-$year.json" => $current, "teams-$year.json" => $currentTeams],
+            'preseason' => [
+                "drivers-$year.json" => '{"response":[]}',
+                'drivers-' . ($year - 1) . '.json' => $drivers([[1, 290, 6, 'Oscar Piastri', 'PIA'], [2, 280, 5, 'Lando Norris', 'NOR']]),
+                'teams-' . ($year - 1) . '.json' => $teams([[1, 580, 'McLaren Racing']]),
+            ],
+            'down' => [],
+            'garbage' => ["drivers-$year.json" => '<html><body>502 Bad Gateway</body></html>', "teams-$year.json" => $currentTeams],
+            'no-response' => ["drivers-$year.json" => '{"errors":{"token":"invalid"}}', "teams-$year.json" => $currentTeams],
+            'drivers-only' => ["drivers-$year.json" => $current],
+            default => throw new \InvalidArgumentException(sprintf('Unknown API state "%s". Valid: %s', $state, implode(', ', self::API_STATES))),
+        };
+
+        $this->fetcher->writeApi($files);
+    }
+
+    /** @return list<string> */
+    public function calls(): array
+    {
+        return $this->fetcher->calls();
+    }
+
+    /** üres tároló, és régi kulcs sincs, amit átvehetne */
+    private function empty(): void
+    {
+        $this->fileCache->clearAll();
+        $this->store->clear();
+    }
+
+    private function legacy(): void
+    {
+        $this->empty();
+        $this->fileCache->save(ChampionshipStandingsStore::LEGACY_FILE_CACHE_KEY, E2eFixtures::championshipStandings());
+    }
+}
