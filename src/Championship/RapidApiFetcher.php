@@ -10,7 +10,7 @@ use GuzzleHttp\Exception\GuzzleException;
  */
 class RapidApiFetcher implements ChampionshipApiFetcher
 {
-    private const API_HOST = 'api-formula-1.p.rapidapi.com';
+    public const API_HOST = 'api-formula-1.p.rapidapi.com';
 
     public function __construct(private readonly ?string $apiKey)
     {
