@@ -44,7 +44,7 @@ A user az A-t választotta (2026-11-30).
 1. **Saját tároló:** `App\Championship\ChampionshipStandingsStore`.
    - FilesystemAdapter, saját mappa:
      - élesben `%kernel.project_dir%/var/cache/championship`, a kernel cache-könyvtárán kívül, így a deploy és az admin „Cache ürítése” sem törli;
-     - e2e-ben `%kernel.cache_dir%/championship`.
+     - e2e-ben `%kernel.project_dir%/var/cache/championship-e2e`, szintén a kernel cache-könyvtárán kívül: az admin „Cache ürítése” (`ClearCacheController`) a kernel cache-könyvtárát törli, így a „cache-ürítés után is megmarad” forgatókönyv ott semmit nem bizonyítana.
    - Metódusok: `get(): ?array`, `save(array)`.
    - A `FileCache::clearAll()` nem éri el.
    - **Átállás:** ha a tároló üres, egyszer átveszi a régi FileCache-kulcsot (`result_of_championship`), ha az nem üres. Így deploy után nem lesz üres a widget. *(Az én döntésem; a következő szezonban törölhető.)*
@@ -100,3 +100,9 @@ Minden forgatókönyv `nem volt szerverhiba` + `nincs böngészőhiba` lépésse
 - Osztálynevek és namespace pontos formája.
 - Az e2e fixture-fájlok tartalma.
 - A 3. forgatókönyvben az időzítő kezelése: gyorsítás vagy kivárás, a meglévő `@live` minták szerint.
+
+## Eltérések az eredeti tervtől
+
+| Dátum | Eredetileg | Most | Miért |
+|---|---|---|---|
+| 2026-11-30 | e2e tárolómappa: `%kernel.cache_dir%/championship` | `%kernel.project_dir%/var/cache/championship-e2e` | Az admin „Cache ürítése” a kernel cache-könyvtárát törli, így a tároló vele együtt elveszett volna, és a „cache-ürítés után is megmarad” e2e forgatókönyv nem az éles viselkedést tesztelte volna. A megvalósítás közben derült ki; a code review is megerősítette. |
