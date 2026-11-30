@@ -7,7 +7,6 @@ use App\Championship\ChampionshipApiFetcher;
 use App\Championship\ChampionshipStandingsStore;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -106,15 +105,28 @@ class ChampionshipResultColorsTest extends WebTestCase
         self::assertSame(self::STANDINGS, $this->store->get());
     }
 
-    /** a dev/éles közös tároló és FileCache-kulcs állapota: a teszt egyiket sem írhatja */
+    /**
+     * A dev/éles közös tároló és FileCache fájljai (útvonal => módosítási idő): a teszt egyiket sem írhatja.
+     * Adaptert szándékosan nem példányosít: a FilesystemAdapter konstruktora létrehozná a mappát, a phpunit pedig
+     * root-ként fut, így a php-fpm (www-data) utána nem tudna beleírni.
+     */
     private function sharedState(): array
     {
         $root = static::getContainer()->getParameter('kernel.project_dir') . '/var/cache';
+        $files = [];
+        foreach (['championship', 'file-cache'] as $dir) {
+            if (!is_dir($root . '/' . $dir)) {
+                $files[$dir] = 'nincs';
+                continue;
+            }
+            $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root . '/' . $dir, \FilesystemIterator::SKIP_DOTS));
+            foreach ($iterator as $file) {
+                $files[$file->getPathname()] = $file->getMTime();
+            }
+        }
+        ksort($files);
 
-        return [
-            (new FilesystemAdapter('', 0, $root . '/championship'))->getItem('standings')->isHit(),
-            (new FilesystemAdapter('', 0, $root . '/file-cache'))->getItem(ChampionshipStandingsStore::LEGACY_FILE_CACHE_KEY)->isHit(),
-        ];
+        return $files;
     }
 
     protected function tearDown(): void

@@ -45,9 +45,10 @@ class ChampionshipStandingsStore
         return null;
     }
 
-    public function save(array $standings): void
+    /** @return bool false, ha az írás nem sikerült (jogosultság, betelt tárhely) */
+    public function save(array $standings): bool
     {
-        $this->adapter->save($this->adapter->getItem(self::KEY)->set($standings));
+        return $this->adapter->save($this->adapter->getItem(self::KEY)->set($standings));
     }
 
     /** csak e2e: üres tároló */

@@ -98,6 +98,9 @@ services:
   App\E2e\E2eChampionshipFetcher:
     arguments:
       $dir: '%kernel.project_dir%/var/e2e-championship'
+  App\E2e\E2eChampionship:
+    arguments:
+      $championshipDir: '%app.championship_dir%'
   App\Command\E2e\E2eChampionshipCommand:
     arguments:
       $kernelEnv: '%kernel.environment%'

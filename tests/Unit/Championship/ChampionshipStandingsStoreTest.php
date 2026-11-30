@@ -46,7 +46,7 @@ class ChampionshipStandingsStoreTest extends TestCase
 
     public function test_saved_standings_are_returned(): void
     {
-        $this->store()->save(self::STANDINGS);
+        self::assertTrue($this->store()->save(self::STANDINGS));
 
         self::assertSame(self::STANDINGS, $this->store()->get());
     }

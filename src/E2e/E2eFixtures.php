@@ -71,7 +71,7 @@ class E2eFixtures
         FileCache $fileCache,
         string $kernelEnv,
         private readonly ChampionshipStandingsStore $championshipStore,
-        private readonly E2eChampionshipFetcher $championshipFetcher,
+        private readonly E2eChampionship $championship,
     ) {
         $this->em = $em;
         $this->fileCache = $fileCache;
@@ -168,9 +168,10 @@ class E2eFixtures
         }
 
         $this->fileCache->clearAll();
+        // a tároló újra írható, a fájlos RapidAPI elérhetetlen, nulla hívással (a forgatókönyv az
+        // app:e2e:championship paranccsal állítja), és az alapállás a tárolóban
+        $this->championship->reset();
         $this->championshipStore->save(self::championshipStandings());
-        // a fájlos RapidAPI: elérhetetlen, nulla hívással (a forgatókönyv az app:e2e:championship api-val állítja)
-        $this->championshipFetcher->reset();
     }
 
     /** e2e kernel-környezet ÉS _e2e végű adatbázis – különben kivétel, mielőtt bármit törölnénk */

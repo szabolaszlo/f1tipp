@@ -114,6 +114,54 @@ class ChampionshipStandingsUpdaterTest extends TestCase
         self::assertSame(self::OLD, $this->store->get());
     }
 
+    public function test_failed_store_write_reports_failure(): void
+    {
+        // pl. jogosultság vagy betelt tárhely: a cron ne adjon "OK"-t, ha az állás nem került a tárolóba
+        $store = $this->createMock(ChampionshipStandingsStore::class);
+        $store->expects($this->once())->method('save')->willReturn(false);
+        $fetcher = new class implements ChampionshipApiFetcher {
+            public function fetch(string $url): ?string
+            {
+                return str_contains($url, 'drivers')
+                    ? '{"response":[{"position":1,"points":320,"wins":7,"driver":{"id":20,"name":"Lando Norris","abbr":"NOR","number":4,"image":"i.png"}}]}'
+                    : '{"response":[{"position":1,"points":610,"team":{"name":"McLaren Racing"}}]}';
+            }
+        };
+
+        self::assertFalse((new ChampionshipStandingsUpdater($fetcher, $store))->refresh(2026));
+    }
+
+    public function test_api_error_with_empty_list_saves_nothing(): void
+    {
+        // a RapidAPI (api-sports) kvóta- vagy kulcshibánál üres listát ad, a hibát az "errors" mezőben
+        $quota = '{"errors":{"requests":"You have reached the request limit for the day"},"response":[]}';
+        $ok = $this->updater([self::drivers(2026) => $quota, self::drivers(2025) => $quota, self::teams(2026) => self::TEAMS])->refresh(2026);
+
+        self::assertFalse($ok);
+        self::assertSame(self::OLD, $this->store->get());
+        self::assertSame([self::drivers(2026)], $this->calls);
+    }
+
+    public function test_empty_previous_season_saves_nothing(): void
+    {
+        $ok = $this->updater([
+            self::drivers(2026) => '{"response":[]}',
+            self::drivers(2025) => '{"response":[]}',
+            self::teams(2025) => self::TEAMS,
+        ])->refresh(2026);
+
+        self::assertFalse($ok);
+        self::assertSame(self::OLD, $this->store->get());
+    }
+
+    public function test_empty_team_list_saves_nothing(): void
+    {
+        $ok = $this->updater([self::drivers(2026) => self::DRIVERS, self::teams(2026) => '{"response":[]}'])->refresh(2026);
+
+        self::assertFalse($ok);
+        self::assertSame(self::OLD, $this->store->get());
+    }
+
     public function test_missing_response_list_saves_nothing(): void
     {
         $ok = $this->updater([self::drivers(2026) => '{"errors":{"token":"invalid"}}', self::teams(2026) => self::TEAMS])->refresh(2026);

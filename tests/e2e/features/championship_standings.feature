@@ -95,6 +95,42 @@ Jellemző: Oldalsáv pilóta-VB: csak a cron hívja a RapidAPI-t
     És nem volt szerverhiba
     És nincs böngészőhiba
 
+  # a RapidAPI (api-sports) a kvóta- és kulcshibát üres listával jelzi, a hiba az "errors" mezőben van
+  Forgatókönyv: Kvótahiba: a cron 503-at ad, és nem írja üres tabellával felül a korábbi állást
+    Amennyiben nyitott hétvége van
+    És a RapidAPI kvótahibát ad
+    Ha lefut a pilóta-VB cron
+    És vendégként megnyitja az Aktuális oldalt
+    Akkor a cron válasza 503
+    És a pilóta-VB élén "Verstappen" áll 300 ponttal
+    És a konstruktőri VB élén "McLaren" áll 500 ponttal
+    És 1 RapidAPI-hívás volt
+    És nem volt szerverhiba
+    És nincs böngészőhiba
+
+  Forgatókönyv: Üres konstruktőri tabella: a cron 503-at ad, a korábbi állás marad
+    Amennyiben nyitott hétvége van
+    És a RapidAPI üres konstruktőri tabellát ad
+    Ha lefut a pilóta-VB cron
+    És vendégként megnyitja az Aktuális oldalt
+    Akkor a cron válasza 503
+    És a pilóta-VB élén "Verstappen" áll 300 ponttal
+    És a konstruktőri VB élén "McLaren" áll 500 ponttal
+    És nem volt szerverhiba
+    És nincs böngészőhiba
+
+  # jogosultság vagy betelt tárhely: a cron ne jelezzen sikert, ha az új állás nem került a tárolóba
+  Forgatókönyv: Nem írható tároló: a cron 503-at ad, és a widget a korábbi állást mutatja
+    Amennyiben nyitott hétvége van
+    És a pilóta-VB tároló nem írható
+    És a RapidAPI új állást ad
+    Ha lefut a pilóta-VB cron
+    És vendégként megnyitja az Aktuális oldalt
+    Akkor a cron válasza 503
+    És a pilóta-VB élén "Verstappen" áll 300 ponttal
+    És nem volt szerverhiba
+    És nincs böngészőhiba
+
   Forgatókönyv: Ha csak a pilóták állása jön meg, semmi nem frissül félig
     Amennyiben nyitott hétvége van
     És a RapidAPI csak a pilóták állását adja

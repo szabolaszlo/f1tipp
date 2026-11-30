@@ -11,23 +11,40 @@ use App\Championship\ChampionshipStandingsStore;
  */
 class E2eChampionship
 {
-    public const STORE_STATES = ['default', 'empty', 'legacy'];
-    public const API_STATES = ['ok', 'preseason', 'down', 'garbage', 'no-response', 'drivers-only'];
+    private const QUOTA_ERROR = '{"errors":{"requests":"You have reached the request limit for the day"},"response":[]}';
+
+    public const STORE_STATES = ['default', 'empty', 'legacy', 'readonly'];
+    public const API_STATES = ['ok', 'preseason', 'down', 'garbage', 'no-response', 'quota', 'drivers-only', 'empty-teams'];
 
     public function __construct(
         private readonly ChampionshipStandingsStore $store,
         private readonly FileCache $fileCache,
         private readonly E2eChampionshipFetcher $fetcher,
+        private readonly string $championshipDir,
     ) {
     }
 
-    /** legacy: üres tároló, az alapállás a régi FileCache-kulcson (deploy előtti állapot) */
+    /**
+     * Minden seed elején (E2eFixtures::clearCaches): a tároló újra írható, a fájlos RapidAPI elérhetetlen, a
+     * hívásnapló üres. Az alapállást a hívó írja be.
+     */
+    public function reset(): void
+    {
+        $this->setWritable(true);
+        $this->fetcher->reset();
+    }
+
+    /**
+     * legacy: üres tároló, az alapállás a régi FileCache-kulcson (deploy előtti állapot);
+     * readonly: alapállás, de a tároló mappája nem írható (jogosultság, betelt tárhely)
+     */
     public function store(string $state): void
     {
         match ($state) {
             'default' => $this->store->save(E2eFixtures::championshipStandings()),
             'empty' => $this->empty(),
             'legacy' => $this->legacy(),
+            'readonly' => $this->readonly(),
             default => throw new \InvalidArgumentException(sprintf('Unknown store state "%s". Valid: %s', $state, implode(', ', self::STORE_STATES))),
         };
     }
@@ -55,7 +72,14 @@ class E2eChampionship
             'down' => [],
             'garbage' => ["drivers-$year.json" => '<html><body>502 Bad Gateway</body></html>', "teams-$year.json" => $currentTeams],
             'no-response' => ["drivers-$year.json" => '{"errors":{"token":"invalid"}}', "teams-$year.json" => $currentTeams],
+            // a RapidAPI (api-sports) kvóta- és kulcshibája: üres lista, a hiba az "errors" mezőben
+            'quota' => [
+                "drivers-$year.json" => self::QUOTA_ERROR,
+                'drivers-' . ($year - 1) . '.json' => self::QUOTA_ERROR,
+                "teams-$year.json" => self::QUOTA_ERROR,
+            ],
             'drivers-only' => ["drivers-$year.json" => $current],
+            'empty-teams' => ["drivers-$year.json" => $current, "teams-$year.json" => '{"errors":[],"response":[]}'],
             default => throw new \InvalidArgumentException(sprintf('Unknown API state "%s". Valid: %s', $state, implode(', ', self::API_STATES))),
         };
 
@@ -73,6 +97,23 @@ class E2eChampionship
     {
         $this->fileCache->clearAll();
         $this->store->clear();
+    }
+
+    private function readonly(): void
+    {
+        $this->store->save(E2eFixtures::championshipStandings());
+        $this->setWritable(false);
+    }
+
+    private function setWritable(bool $writable): void
+    {
+        if (!is_dir($this->championshipDir)) {
+            return;
+        }
+        $dirs = [$this->championshipDir, ...(glob($this->championshipDir . '/*', GLOB_ONLYDIR) ?: [])];
+        foreach ($dirs as $dir) {
+            chmod($dir, $writable ? 0777 : 0555);
+        }
     }
 
     private function legacy(): void

@@ -17,6 +17,9 @@ Given('a RapidAPI elérhetetlen', () => I.championshipState('api', 'down'));
 Given('a RapidAPI hibás választ ad', () => I.championshipState('api', 'garbage'));
 Given('a RapidAPI lista nélküli választ ad', () => I.championshipState('api', 'no-response'));
 Given('a RapidAPI csak a pilóták állását adja', () => I.championshipState('api', 'drivers-only'));
+Given('a RapidAPI kvótahibát ad', () => I.championshipState('api', 'quota'));
+Given('a RapidAPI üres konstruktőri tabellát ad', () => I.championshipState('api', 'empty-teams'));
+Given('a pilóta-VB tároló nem írható', () => I.championshipState('store', 'readonly'));
 
 // élesben a Nethely cronja hívja 15 percenként; itt a böngészőn kívülről (a várt 503 így nem böngészős szerverhiba)
 When('lefut a pilóta-VB cron', async () => {

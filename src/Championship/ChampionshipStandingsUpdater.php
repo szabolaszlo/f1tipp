@@ -8,8 +8,9 @@ use App\Display\DriverName;
  * A pilóta-VB állás frissítése a RapidAPI-ból; csak a cron hívja (/cron/championship_result_cache_warmer).
  *
  * Az aktuális szezon; az első futam előtt (üres pilótatabella) a tavalyi. Hibás vagy hiányos API-válasznál
- * (hálózati hiba, kvóta, nem JSON, nincs "response" lista) semmit nem ír: a korábbi állás marad a következő
- * sikeres futásig, félig frissített állapot nincs.
+ * (hálózati hiba, nem JSON, nincs "response" lista, kitöltött "errors" mező – a RapidAPI így jelzi a kvóta- és
+ * kulcshibát, üres listával –, üres tabella) semmit nem ír: a korábbi állás marad a következő sikeres futásig,
+ * félig frissített állapot nincs.
  */
 class ChampionshipStandingsUpdater
 {
@@ -22,7 +23,7 @@ class ChampionshipStandingsUpdater
     ) {
     }
 
-    /** @return bool true, ha az új állás mentve; false, ha az API hibát adott (a tároló érintetlen) */
+    /** @return bool true, ha az új állás mentve; false, ha az API hibát adott vagy a mentés nem sikerült */
     public function refresh(int $currentYear): bool
     {
         $season = $currentYear;
@@ -33,13 +34,13 @@ class ChampionshipStandingsUpdater
             $drivers = $this->fetchRanking(sprintf(self::DRIVER_URL, $season));
         }
 
-        if ($drivers === null) {
+        if ($drivers === null || $drivers === []) {
             return false;
         }
 
         $teams = $this->fetchRanking(sprintf(self::CONSTRUCT_URL, $season));
 
-        if ($teams === null) {
+        if ($teams === null || $teams === []) {
             return false;
         }
 
@@ -72,13 +73,11 @@ class ChampionshipStandingsUpdater
             ];
         }
 
-        $this->store->save([
+        return $this->store->save([
             'event' => 1,
             'driverStandings' => $driverStandings,
             'constructStandings' => $constructStandings,
         ]);
-
-        return true;
     }
 
     /** @return array|null a "response" lista, vagy null, ha az API hibát vagy érvénytelen választ adott */
@@ -90,6 +89,10 @@ class ChampionshipStandingsUpdater
         }
 
         $data = json_decode($body, true);
+
+        if (!is_array($data) || !empty($data['errors'])) {
+            return null;
+        }
 
         return is_array($data['response'] ?? null) ? $data['response'] : null;
     }
