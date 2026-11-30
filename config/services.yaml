@@ -9,6 +9,9 @@ imports:
 parameters:
   # FileCache könyvtára; az e2e környezet a services_e2e.yaml-ben felülírja
   app.file_cache_dir: '%kernel.project_dir%/var/cache/file-cache'
+  # a pilóta-VB állás tárolója (App\Championship\ChampionshipStandingsStore): a kernel cache-könyvtárán kívül, hogy a
+  # deploy és az admin "Cache ürítése" se törölje; az e2e környezet a services_e2e.yaml-ben felülírja
+  app.championship_dir: '%kernel.project_dir%/var/cache/championship'
 
 services:
   # default configuration for services in *this* file
@@ -53,6 +56,16 @@ services:
   # add more service definitions when explicit configuration is needed
   # please note that last definitions always *replace* previous ones
 
+  App\Championship\ChampionshipStandingsStore:
+    arguments:
+      $championshipDir: '%app.championship_dir%'
+
+  # a pilóta-VB forrás (RapidAPI); csak a cron hívja. Az e2e környezet a services_e2e.yaml-ben fájlra cseréli
+  App\Championship\ChampionshipApiFetcher: '@App\Championship\RapidApiFetcher'
+  App\Championship\RapidApiFetcher:
+    arguments:
+      $apiKey: '%env(default::RAPIDAPI_KEY)%'
+
   App\Display\TeamColorProvider:
     arguments:
       $teams: '%f1tipp.teams%'
@@ -82,3 +95,12 @@ services:
   App\E2e\E2eFeedFetcher:
     arguments:
       $dir: '%kernel.project_dir%/var/e2e-feed'
+  App\E2e\E2eChampionshipFetcher:
+    arguments:
+      $dir: '%kernel.project_dir%/var/e2e-championship'
+  App\E2e\E2eChampionship:
+    arguments:
+      $championshipDir: '%app.championship_dir%'
+  App\Command\E2e\E2eChampionshipCommand:
+    arguments:
+      $kernelEnv: '%kernel.environment%'

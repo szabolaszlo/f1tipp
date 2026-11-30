@@ -5,7 +5,7 @@ namespace App\E2e;
 use App\Cache\ResultCache;
 use App\Cache\FileCache;
 use App\Command\E2e\E2eGuard;
-use App\Controller\Module\ResultsOfChampionshipController;
+use App\Championship\ChampionshipStandingsStore;
 use App\Entity\ChampionshipPoint;
 use App\Entity\Driver;
 use App\Entity\Feed;
@@ -66,8 +66,13 @@ class E2eFixtures
     private FileCache $fileCache;
     private string $kernelEnv;
 
-    public function __construct(EntityManagerInterface $em, FileCache $fileCache, string $kernelEnv)
-    {
+    public function __construct(
+        EntityManagerInterface $em,
+        FileCache $fileCache,
+        string $kernelEnv,
+        private readonly ChampionshipStandingsStore $championshipStore,
+        private readonly E2eChampionship $championship,
+    ) {
         $this->em = $em;
         $this->fileCache = $fileCache;
         $this->kernelEnv = $kernelEnv;
@@ -146,8 +151,8 @@ class E2eFixtures
     }
 
     /**
-     * Minden cache ürítése (Doctrine result + second-level, FileCache), majd a pilóta-VB állás visszaírása,
-     * hogy az oldalak ne hívják a rapidapi-t.
+     * Minden cache ürítése (Doctrine result + second-level, FileCache), és a pilóta-VB tárolóba az alapállás
+     * (a widget csak a tárolóból olvas, RapidAPI-t a látogató kérése nem hív), a fájlos RapidAPI alaphelyzetbe.
      */
     public function clearCaches(): void
     {
@@ -163,7 +168,10 @@ class E2eFixtures
         }
 
         $this->fileCache->clearAll();
-        $this->fileCache->save(ResultsOfChampionshipController::RESULTS_CACHE_KEY, self::championshipStandings());
+        // a tároló újra írható, a fájlos RapidAPI elérhetetlen, nulla hívással (a forgatókönyv az
+        // app:e2e:championship paranccsal állítja), és az alapállás a tárolóban
+        $this->championship->reset();
+        $this->championshipStore->save(self::championshipStandings());
     }
 
     /** e2e kernel-környezet ÉS _e2e végű adatbázis – különben kivétel, mielőtt bármit törölnénk */
@@ -173,7 +181,8 @@ class E2eFixtures
         E2eGuard::assertE2eDatabase($this->em->getConnection()->getParams()['dbname'] ?? null);
     }
 
-    private static function championshipStandings(): array
+    /** a pilóta-VB alapállása (championship_standings.feature: Verstappen 300, McLaren 500) */
+    public static function championshipStandings(): array
     {
         $driver = fn (int $position, int $points, int $wins, string $given, string $family, string $code) => [
             'position' => $position,

@@ -2,7 +2,8 @@
 
 namespace App\Controller\Admin;
 
-use App\Controller\Module\ResultsOfChampionshipController;
+use App\Championship\ChampionshipStandingsUpdater;
+use App\Championship\RapidApiFetcher;
 use App\Entity\Driver;
 use Doctrine\Persistence\ManagerRegistry;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
@@ -86,9 +87,9 @@ class DriverCrudController extends AbstractCrudController
     {
         $client = new Client();
 
-        $response = $client->request('GET', sprintf(ResultsOfChampionshipController::DRIVER_URL, (int) date('Y')), [
+        $response = $client->request('GET', sprintf(ChampionshipStandingsUpdater::DRIVER_URL, (int) date('Y')), [
             'headers' => [
-                'x-rapidapi-host' => ResultsOfChampionshipController::API_HOST,
+                'x-rapidapi-host' => RapidApiFetcher::API_HOST,
                 'x-rapidapi-key' => $_ENV['RAPIDAPI_KEY'],
             ],
         ]);

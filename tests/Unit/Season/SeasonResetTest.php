@@ -6,7 +6,6 @@ use App\Cache\AppCacheFlusher;
 use App\SeasonSummary\SeasonSummaryBuilder;
 use App\SeasonSummary\SeasonSummaryStatus;
 use App\Cache\FileCache;
-use App\Controller\Module\ResultsOfChampionshipController;
 use App\Season\SeasonFactsProvider;
 use App\Season\SeasonReset;
 use Doctrine\DBAL\Connection;
@@ -107,7 +106,7 @@ class SeasonResetTest extends TestCase
         $this->reset()->reset();
     }
 
-    public function test_success_preserves_championship_cache(): void
+    public function test_success_clears_every_cache_once(): void
     {
         $statements = [];
         $this->connection->method('executeStatement')->willReturnCallback(function (string $sql) use (&$statements) {
@@ -128,44 +127,19 @@ class SeasonResetTest extends TestCase
         $this->em->method('getCache')->willReturn($secondLevelCache);
         $this->resultCachePool->expects($this->once())->method('clear')->willReturn(true);
 
-        $order = [];
-        $this->fileCache->method('get')
-            ->with(ResultsOfChampionshipController::RESULTS_CACHE_KEY)
-            ->willReturnCallback(function () use (&$order) {
-                $order[] = 'get';
-
-                return ['x'];
-            });
-        $this->fileCache->expects($this->once())->method('clearAll')
-            ->willReturnCallback(function () use (&$order) {
-                $order[] = 'clearAll';
-            });
-        $this->fileCache->expects($this->once())->method('save')
-            ->with(ResultsOfChampionshipController::RESULTS_CACHE_KEY, ['x'])
-            ->willReturnCallback(function () use (&$order) {
-                $order[] = 'save';
-            });
+        // a pilóta-VB állás nem a FileCache-ben van (ChampionshipStandingsStore): nincs mit kimenteni és visszaírni
+        $this->fileCache->expects($this->never())->method('get');
+        $this->fileCache->expects($this->once())->method('clearAll');
+        $this->fileCache->expects($this->never())->method('save');
 
         $counts = $this->reset()->reset();
 
         $this->assertSame(self::EXPECTED_STATEMENTS, $statements);
-        $this->assertSame(['get', 'clearAll', 'save'], $order);
         $this->assertSame(
             [12, 40, 4, 30, 9, 6, 3],
             [$counts->bets, $counts->betAttributes, $counts->results, $counts->resultAttributes,
                 $counts->trophies, $counts->alternatives, $counts->users]
         );
-    }
-
-    public function test_missing_championship_cache_is_not_written_back(): void
-    {
-        $this->connection->method('executeStatement')->willReturn(1);
-        $this->fileCache->method('get')->willReturn([]);
-
-        $this->fileCache->expects($this->once())->method('clearAll');
-        $this->fileCache->expects($this->never())->method('save');
-
-        $this->reset()->reset();
     }
 
     private function reset(): SeasonReset

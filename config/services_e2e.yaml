@@ -1,7 +1,11 @@
 # Csak e2e környezet: saját FileCache mappa, hogy az e2e futás ne írja/törölje a dev cache-t.
 parameters:
   app.file_cache_dir: '%kernel.cache_dir%/file-cache'
+  # mint élesben, a kernel cache-könyvtárán kívül: az admin "Cache ürítése" (ClearCacheController) azt törli
+  app.championship_dir: '%kernel.project_dir%/var/cache/championship-e2e'
 
 services:
   # a hírgyűjtés nem megy ki a netre: a feed-szenáriók által írt var/e2e-feed/ fájlokat olvassa (App\E2e\E2eFeed)
   App\LegacyService\Feed\Fetcher\IFetcher: '@App\E2e\E2eFeedFetcher'
+  # a pilóta-VB cron nem megy ki a netre: a var/e2e-championship/ fájlokat olvassa és naplózza (App\E2e\E2eChampionship)
+  App\Championship\ChampionshipApiFetcher: '@App\E2e\E2eChampionshipFetcher'

@@ -57,7 +57,8 @@ export default {
             construct: 'Csapat',
             driver: 'Homár',
             point: 'Pont',
-            wins: 'Nyert'
+            wins: 'Nyert',
+            unavailable: 'A pilóta-VB állása most nem elérhető.'
         },
     },
     en: {}
