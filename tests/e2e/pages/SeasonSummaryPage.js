@@ -33,23 +33,64 @@ module.exports = {
     },
 
     /**
-     * a kupatábla sorai: {név, kupák, pont}. A kupák a Trófeák oldalhoz hasonlóan darabonként egymás mellett
-     * ([data-trophy] képek, darabszám-jelvény nélkül): a darab = az azonos típusú képek száma.
+     * a kupatábla sorai: {név, kupasorok, jelvény, pont}. A kupák fajtánként külön sorban ([data-trophy-line]),
+     * darabonként ([data-trophy] képek, darabszám-jelvény nélkül): kupasorok = [{fajta, db}] a megjelenés sorrendjében.
      */
     async trophyRows() {
-        return I.executeScript(() => Array.from(document.querySelectorAll('#season-summary [data-block="trophies"] .f1-row')).map(row => {
-            const kupák = {};
-            row.querySelectorAll('[data-trophy]').forEach(img => {
-                const type = img.getAttribute('data-trophy');
-                kupák[type] = (kupák[type] || 0) + 1;
+        return I.executeScript(() => Array.from(document.querySelectorAll('#season-summary [data-block="trophies"] .f1-row')).map(row => ({
+            név: row.querySelector('.f1-name').textContent.trim(),
+            kupasorok: Array.from(row.querySelectorAll('[data-trophy-line]')).map(line => ({
+                fajta: line.getAttribute('data-trophy-line'),
+                db: line.querySelectorAll('[data-trophy]').length,
+            })),
+            jelvény: row.querySelectorAll('.f1-trophy b').length,
+            pont: Number(row.querySelector('.f1-num--main').textContent.trim()),
+        })));
+    },
+
+    /**
+     * a kupatábla celláinak hibái összesítve: idegen = más fajtájú kép egy fajta sorában, kóbor = soron kívüli kép,
+     * üres = kép nélküli sor
+     */
+    async cupLineIssues() {
+        return I.executeScript(() => {
+            const issues = {idegen: 0, kóbor: 0, üres: 0};
+            document.querySelectorAll('#season-summary [data-block="trophies"] .f1-row').forEach(row => {
+                row.querySelectorAll('[data-trophy-line]').forEach(line => {
+                    const imgs = line.querySelectorAll('[data-trophy]');
+                    issues.üres += imgs.length === 0 ? 1 : 0;
+                    imgs.forEach(img => { issues.idegen += img.getAttribute('data-trophy') !== line.getAttribute('data-trophy-line') ? 1 : 0; });
+                });
+                row.querySelectorAll('[data-trophy]').forEach(img => { issues.kóbor += img.closest('[data-trophy-line]') ? 0 : 1; });
             });
+            return issues;
+        });
+    },
+
+    /**
+     * a megadott user kupacellájának geometriája: sorok száma, a megadott fajta sorában a képek eltérő függőleges
+     * helyeinek száma (>1 = tördel), és hogy a sor a cellán belül marad-e
+     */
+    async cupLineLayout(name, type) {
+        return I.executeScript(([name, type]) => {
+            const row = Array.from(document.querySelectorAll('#season-summary [data-block="trophies"] .f1-row'))
+                .find(r => r.querySelector('.f1-name').textContent.trim() === name);
+            if (!row) {
+                return null;
+            }
+            const line = row.querySelector(`[data-trophy-line="${type}"]`);
+            const cell = line && line.closest('.f1-cuprow__cups');
             return {
-                név: row.querySelector('.f1-name').textContent.trim(),
-                kupák,
-                jelvény: row.querySelectorAll('.f1-trophy b').length,
-                pont: Number(row.querySelector('.f1-num--main').textContent.trim()),
+                sorok: row.querySelectorAll('[data-trophy-line]').length,
+                magasságok: line ? new Set(Array.from(line.querySelectorAll('[data-trophy]')).map(img => Math.round(img.getBoundingClientRect().top))).size : 0,
+                cellánBelül: !!line && line.getBoundingClientRect().right <= cell.getBoundingClientRect().right + 0.5,
             };
-        }));
+        }, [name, type]);
+    },
+
+    /** van-e vízszintes görgetés az oldalon */
+    async hasHorizontalScroll() {
+        return I.executeScript(() => document.documentElement.scrollWidth > window.innerWidth);
     },
 
     /** egy legjobbak-blokk sorai: [nevek, pont] */

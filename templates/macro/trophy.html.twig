@@ -5,3 +5,21 @@
         {% if count is not null %}<b>{{ count }}</b>{% endif %}
     </span>
 {% endmacro %}
+
+{# Kupák fajtánként külön sorban (arany, ezüst, bronz), a sorban darabonként; csak a meglévő fajták kapnak sort.
+   counts: {gold, silver, bronze} darabszámok (a többi kulcsot, pl. a pontot, nem olvassa; a hiányzó kulcs 0) #}
+{% macro cupLines(counts) %}
+    <span class="f1-cuplines">
+        {%- for type in ['gold', 'silver', 'bronze'] -%}
+            {%- set count = counts[type] ?? 0 -%}
+            {%- if count > 0 -%}
+                <span class="f1-cupline" data-trophy-line="{{ type }}">
+                    {%- for i in 1..count -%}
+                        <img data-trophy="{{ type }}" src="{{ asset('build/images/trophy/trophy_' ~ type ~ '.svg') }}"
+                             alt="" title="{{ ('trophy_type_' ~ type)|trans }}" height="18">
+                    {%- endfor -%}
+                </span>
+            {%- endif -%}
+        {%- endfor -%}
+    </span>
+{% endmacro %}

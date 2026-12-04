@@ -23,11 +23,14 @@ Jellemző: Szezon-összesítők
       | hely | név            | pont | lemaradás | kupák |
       | 1    | Árvíztűrő Ödön | 150  |           |       |
       | 2    | Archív Anna    | 140  | + 10      |       |
+    # kupafajtánként külön sor (arany, ezüst, bronz), csak a meglévő fajták; kupa nélkül üres cella
     És az összesítő kupatáblája:
       | név            | kupák            | pont |
+      | Bronz Bence    | 12 bronz         | 180  |
       | Archív Anna    | 2 arany, 1 bronz | 65   |
       | Árvíztűrő Ödön | 1 arany, 1 ezüst | 43   |
       | Archív Béla    | 1 ezüst, 1 bronz | 33   |
+      | Kupátlan Kató  |                  | 0    |
     És a "best-qualify" blokk legjobbjai:
       | nevek       | pont |
       | Archív Anna | 40   |
@@ -39,6 +42,18 @@ Jellemző: Szezon-összesítők
       | nevek          | pont |
       | Árvíztűrő Ödön | 15   |
     És az "Y-2" év összesítőjét a böngésző mindig újraellenőrzi, és változatlanul 304-et kap
+    És nem volt szerverhiba
+    És nincs böngészőhiba
+
+  Forgatókönyv: Mentett év kupatáblája mobilon: fajtánként külön sor, vízszintes görgetés nélkül
+    Amennyiben a régi szezonok összesítői mentve vannak
+    Ha mobilon nézi (390 px széles)
+    És megnyitja az Eredmények oldalt
+    És az Eredmények oldalon az "Y-2" évre kattint
+    Akkor az "Y-2" év összesítője látszik
+    És az összesítő kupatáblájában minden kupafajta külön sorban van
+    És a "Bronz Bence" kupasorai mobilon: 1 sor, a "bronz" sor a saját helyén tördel
+    És nincs vízszintes görgetés
     És nem volt szerverhiba
     És nincs böngészőhiba
 
@@ -60,6 +75,7 @@ Jellemző: Szezon-összesítők
     Ha megnyitja az Eredmények oldalt
     Akkor az "Y" év összesítője látszik
     És az "Y" év összesítőjének "main" blokkja egyezik az oldalsáv VB-táblájával
+    És az összesítő kupatáblájában minden kupafajta külön sorban van
     És az összesítő alatt a hétvégi táblák: 2 nagydíj
     És nem volt szerverhiba
     És nincs böngészőhiba
