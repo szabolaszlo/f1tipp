@@ -50,6 +50,9 @@ Jellemző: Késői eredményjavítás szezon közben
       | E2E User1 | 61   |
       | E2E User2 | 58   |
       | E2E User3 | 55   |
+    És a Trófeák oldalon a kupák fajtánként külön sorban, a darabszámok egyeznek az oldalsáv VB-táblájával
+    És nem volt szerverhiba
+    És nincs böngészőhiba
 
   # a javítás után: 1. hétvége User1 34 + 30 = 64, User2 40 + 33 = 73
   Forgatókönyv: Két hétvégével későbbi javítás az egész szezont újraszámolja

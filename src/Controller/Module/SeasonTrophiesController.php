@@ -21,11 +21,11 @@ class SeasonTrophiesController extends AbstractController
             ->getRepository(\App\Entity\User::class)
             ->getAlternativeChampionshipUsers();
 
-        // a sablon szerkezete: név => {gold, silver, bronze: darabszámnyi elem vagy null, point}
+        // a sablon szerkezete: név => {gold, silver, bronze: darabszám, point} (a kupacellát a trophy.cupLines rajzolja)
         $userTrophies = [];
         foreach (TrophyStandings::rows($users) as $row) {
             foreach (array_keys(TrophyStandings::VALUES) as $type) {
-                $userTrophies[$row['name']][$type] = $row[$type] > 0 ? array_fill(0, $row[$type], true) : null;
+                $userTrophies[$row['name']][$type] = $row[$type];
             }
             $userTrophies[$row['name']]['point'] = $row['points'];
         }

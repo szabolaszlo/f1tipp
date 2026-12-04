@@ -172,6 +172,25 @@ Then('a VB tabellában csak {string} van online jelöléssel', async name => {
 // --- Trófeák oldal
 
 // oszlopok: név, és tetszőlegesen kupa (a user első kupája) | pont (a szezon kupatáblája, sorrendben)
+// fajtánként külön sor (arany, ezüst, bronz), csak a meglévő fajták; a darabszámok = az oldalsáv VB-táblájának kupái
+Then('a Trófeák oldalon a kupák fajtánként külön sorban, a darabszámok egyeznek az oldalsáv VB-táblájával', async () => {
+    const order = ['gold', 'silver', 'bronze'];
+    trophiesPage.open();
+    const {rows, issues} = await trophiesPage.cupLines();
+    assert.deepStrictEqual(issues, {idegen: 0, kóbor: 0, üres: 0});
+    for (const row of rows) {
+        const indexes = row.kupasorok.map(l => order.indexOf(l.fajta));
+        assert.ok(indexes.every((v, i) => v >= 0 && (i === 0 || v > indexes[i - 1])), `${row.név}: a kupasorok sorrendje ${JSON.stringify(row.kupasorok)}`);
+    }
+    const sidebar = await sidebarPage.standings();
+    const compared = rows.filter(row => sidebar.some(s => s.name === row.név));
+    assert.ok(compared.length > 0, `a Trófeák oldal és az oldalsáv VB-táblája nem közös: ${JSON.stringify(rows)}`);
+    for (const row of compared) {
+        const counts = Object.fromEntries(row.kupasorok.map(l => [l.fajta, l.db]));
+        assert.deepStrictEqual(counts, sidebar.find(s => s.name === row.név).trophyCounts, `${row.név} kupái`);
+    }
+});
+
 Then('a Trófeák oldal kupatáblája:', async table => {
     trophiesPage.open();
     const rows = rowsOf(table);

@@ -1,5 +1,6 @@
 {% extends ('controller/module/base_module.html.twig') %}
 {% block body_content %}
+    {% import 'macro/trophy.html.twig' as trophy %}
     <table class="table table-striped">
         {% if user_trophies|first.point %}
         <thead>
@@ -19,15 +20,7 @@
                     <strong class="color-one">{{ userName }}</strong>
                 </td>
                 <td>
-                    {% for trophyKey, trophy in userTrophy %}
-                        {% for trophyy in trophy %}
-                            <span title="{{ ('trophy_type_' ~ trophyKey)|trans }}">
-                                    <img src="{{ asset('build/images/trophy/trophy_' ~  trophyKey ~ '.svg') }}"
-                                         height="18">
-                                </span>
-                        {% endfor %}
-
-                    {% endfor %}
+                    {{ trophy.cupLines(userTrophy) }}
                 </td>
                 <td>
                     <strong class="color-one">{{ userTrophy.point }}</strong>
