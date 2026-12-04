@@ -68,10 +68,43 @@ Then('a/az {string} blokk sorai, sorrendtől függetlenül:', async (block, tabl
     assert.deepStrictEqual(actual, expected);
 });
 
+const NO_CUP_LINE_ISSUES = {idegen: 0, kóbor: 0, üres: 0};
+const CUP_ORDER = ['gold', 'silver', 'bronze'];
+
 Then('az összesítő kupatáblája:', async table => {
-    // a kupák darabonként kirakva (mint a Trófeák oldalon), darabszám-jelvény nélkül
-    const expected = rowsOf(table).map(r => ({név: r['név'], kupák: trophyCounts(r['kupák']), jelvény: 0, pont: Number(r['pont'])}));
+    // fajtánként külön sor, a sorban a kupák darabonként, darabszám-jelvény nélkül; a "kupák" oszlop sorrendje = a sorok sorrendje
+    const expected = rowsOf(table).map(r => ({
+        név: r['név'],
+        kupasorok: Object.entries(trophyCounts(r['kupák'])).map(([fajta, db]) => ({fajta, db})),
+        jelvény: 0,
+        pont: Number(r['pont']),
+    }));
     assert.deepStrictEqual(await seasonSummaryPage.trophyRows(), expected);
+    assert.deepStrictEqual(await seasonSummaryPage.cupLineIssues(), NO_CUP_LINE_ISSUES);
+});
+
+Then('az összesítő kupatáblájában minden kupafajta külön sorban van', async () => {
+    const rows = await seasonSummaryPage.trophyRows();
+    assert.ok(rows.some(r => r.kupasorok.length > 0), `nincs egyetlen kupasor sem: ${JSON.stringify(rows)}`);
+    for (const row of rows) {
+        const order = row.kupasorok.map(l => CUP_ORDER.indexOf(l.fajta));
+        assert.ok(order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), `${row.név}: a kupasorok sorrendje ${JSON.stringify(row.kupasorok)}`);
+    }
+    assert.deepStrictEqual(await seasonSummaryPage.cupLineIssues(), NO_CUP_LINE_ISSUES);
+});
+
+When('mobilon nézi \\(390 px széles)', () => I.resizeWindow(390, 844));
+
+Then('nincs vízszintes görgetés', async () => {
+    assert.strictEqual(await seasonSummaryPage.hasHorizontalScroll(), false, 'az oldal vízszintesen görgethető');
+});
+
+Then('a/az {string} kupasorai mobilon: {int} sor, a/az {string} sor a saját helyén tördel', async (name, count, type) => {
+    const layout = await seasonSummaryPage.cupLineLayout(name, TROPHIES[type]);
+    assert.ok(layout, `nincs "${name}" sor a kupatáblában`);
+    assert.strictEqual(layout.sorok, count, `${name} kupasorainak száma`);
+    assert.ok(layout.magasságok > 1, `${name} ${type} sora nem tördel: ${JSON.stringify(layout)}`);
+    assert.ok(layout.cellánBelül, `${name} ${type} sora kilóg a cellából: ${JSON.stringify(layout)}`);
 });
 
 Then('a/az {string} blokk legjobbjai:', async (block, table) => {

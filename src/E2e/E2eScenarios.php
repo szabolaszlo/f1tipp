@@ -127,10 +127,13 @@ class E2eScenarios
         ],
         'trophies' => [
             'values' => ['gold' => 25, 'silver' => 18, 'bronze' => 15],
+            // Bronz Bence: sok egyforma kupa (mobilon a fajta sora tördel), Kupátlan Kató: kupa nélkül (üres cella)
             'rows' => [
+                ['name' => 'Bronz Bence', 'gold' => 0, 'silver' => 0, 'bronze' => 12, 'points' => 180],
                 ['name' => 'Archív Anna', 'gold' => 2, 'silver' => 0, 'bronze' => 1, 'points' => 65],
                 ['name' => 'Árvíztűrő Ödön', 'gold' => 1, 'silver' => 1, 'bronze' => 0, 'points' => 43],
                 ['name' => 'Archív Béla', 'gold' => 0, 'silver' => 1, 'bronze' => 1, 'points' => 33],
+                ['name' => 'Kupátlan Kató', 'gold' => 0, 'silver' => 0, 'bronze' => 0, 'points' => 0],
             ],
         ],
         'bestOf' => [

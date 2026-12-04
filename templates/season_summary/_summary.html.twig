@@ -3,7 +3,7 @@
     Változók: year, summary (array|null), unreadable (bool), archived (bool: mentett év).
     Blokkok sorrendje: main → alternative → trophies → legjobbak (qualify, race, weekend); a hiányzó blokk nem jelenik meg.
     A pontversenyek a VB-tábla stílusában (f1-vb-table, trophy.icon darabszámmal), kockás zászló és online pötty nélkül;
-    a kupatábla a Trófeák oldalhoz hasonlóan darabonként egymás mellé rakott kupákkal (f1-cuptable).
+    a kupatábla fajtánként külön sorba rakott kupákkal (f1-cuptable, trophy.cupLines; ugyanígy a Trófeák oldalon).
 #}
 {% import 'macro/trophy.html.twig' as trophy %}
 {% set types = ['gold', 'silver', 'bronze'] %}
@@ -67,7 +67,7 @@
                     <span class="f1-board__tag">{{ year }}</span>
                     <span class="f1-board__title">{{ 'season_summary_trophies'|trans }}</span>
                 </div>
-                {# a kupák darabonként egymás mellett, mint a Trófeák oldalon (sok kupánál tördelve) #}
+                {# a kupák fajtánként külön sorban (arany, ezüst, bronz), darabonként, mint a Trófeák oldalon #}
                 <div class="f1-cuptable">
                     <div class="f1-cuprow f1-cuprow--head">
                         <span>{{ 'trophies_name'|trans }}</span>
@@ -77,16 +77,7 @@
                     {% for row in summary.trophies.rows %}
                         <div class="f1-row f1-cuprow">
                             <span class="f1-name">{{ row.name }}</span>
-                            <span class="f1-cuprow__cups">
-                                {% for type in types %}
-                                    {% if (row[type] ?? 0) > 0 %}
-                                        {% for i in 1..row[type] %}
-                                            <img data-trophy="{{ type }}" src="{{ asset('build/images/trophy/trophy_' ~ type ~ '.svg') }}"
-                                                 alt="" title="{{ ('trophy_type_' ~ type)|trans }}" height="18">
-                                        {% endfor %}
-                                    {% endif %}
-                                {% endfor %}
-                            </span>
+                            <span class="f1-cuprow__cups">{{ trophy.cupLines(row) }}</span>
                             <span class="f1-num f1-num--main f1-cuprow__num">{{ row.points }}</span>
                         </div>
                     {% endfor %}

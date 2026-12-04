@@ -1764,7 +1764,7 @@ hr {
     border-color: var(--f1-select);
 }
 
-/* Szezon-összesítő kupatábla: a kupák darabonként egymás mellett (mint a Trófeák oldalon), sok kupánál tördelve */
+/* Szezon-összesítő kupatábla (a kupacella tartalma: .f1-cuplines, lent; ugyanez a Trófeák oldalon) */
 .f1-cuprow {
     display: grid;
     grid-template-columns: minmax(90px, 180px) minmax(0, 1fr) 48px;
@@ -1783,11 +1783,18 @@ hr {
     color: var(--f1-muted);
 }
 
-.f1-cuprow__cups {
+/* a kupák fajtánként külön sorban (trophy.cupLines); sok egyforma kupánál a fajta sora a saját helyén tördel */
+.f1-cuplines {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 4px 0;
+}
+
+.f1-cupline {
     display: flex;
     flex-wrap: wrap;
     gap: 2px;
-    padding: 4px 0;
 }
 
 .f1-cuprow__num {
